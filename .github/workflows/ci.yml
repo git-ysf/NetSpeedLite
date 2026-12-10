@@ -59,12 +59,17 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Check Versions Match Across Platforms
+        run: bash scripts/check-versions.sh
+
       - name: Compile Linux Binary
         run: |
           make -C platforms/linux CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -Wpedantic"
 
       - name: Verify CLI Modes
         run: |
+          ./platforms/linux/netspeedlite --version
+          ./platforms/linux/netspeedlite --version | grep -q "$(sed -nE 's/.*AssemblyVersion\("([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' src/Properties/AssemblyInfo.cs)"
           ./platforms/linux/netspeedlite --once
           ./platforms/linux/netspeedlite --json
           waybar_out=$(timeout 3 ./platforms/linux/netspeedlite --waybar || true)

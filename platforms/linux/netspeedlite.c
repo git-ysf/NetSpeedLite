@@ -27,7 +27,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define NSL_VERSION     "1.1.0"
+#define NSL_VERSION     "1.2.0"
 #define PROC_NET_DEV    "/proc/net/dev"
 #define MAX_IFACES      64
 #define IFACE_NAME_LEN  32
