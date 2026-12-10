@@ -838,6 +838,13 @@ int main(int argc, char **argv) {
                 break;
         }
 
+        /* Stop when stdout is gone (e.g. Waybar or Polybar restarted and closed
+         * the pipe); SIGPIPE is ignored, so without this the process would keep
+         * running in the background forever. */
+        if (ferror(stdout)) {
+            g_running = 0;
+        }
+
         prev = cur;
     }
 
