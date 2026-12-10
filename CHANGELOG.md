@@ -16,6 +16,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - **Double-counted speed with VPN (macOS, iOS)**: VPN tunnel interfaces are no longer added on top of Wi-Fi, Ethernet or cellular.
 - **Double-counted speed with Docker or VPN (Linux)**: by default only physical interfaces are counted (virtual ones such as `docker0`, `veth*`, `wg0` and `ifb*` are skipped); `-i` still picks any interface.
 - **Leftover processes (Linux)**: `--waybar` and `--polybar` now exit when the bar closes the pipe, instead of piling up one background process per bar reload.
+- **Speed text width (Linux)**: like Windows, each unit now rolls over before 1000 (`0.98 MB/s` instead of `1003.00 KB/s`), so terminal columns and bar text stay steady.
 - **Mistyped interface (Linux)**: `-i` now warns when the interface doesn't exist, and rejects names too long to ever match, instead of silently showing 0 B/s.
 - **Start with Windows (Windows)**: after you download a new version under another name or folder, Windows now starts the copy you run instead of the old one.
 - **Huge speed spike on Android**: a briefly unavailable traffic reading (for example right after boot) no longer shows the phone's whole traffic history as one sample or sets a nonsense peak.
@@ -23,7 +24,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 
 ### 🔧 Build & CI
 - `build_all.ps1` reads the version from `AssemblyInfo.cs` for the zip and `SHA256SUMS.txt`.
-- New `tests/FormatSpeedTests.cs` and `scripts/check-versions.sh`, both run in CI.
+- New `tests/FormatSpeedTests.cs`, `tests/linux/format_rate_test.c` and `scripts/check-versions.sh`, all run in CI.
 - CI checks the ARM build and `build.bat`, uses a read-only token, and cancels superseded PR runs.
 - NuGet publishing runs only for release tags.
 - Android APKs can be signed with a stable key from repository secrets, so new versions install over old ones.
