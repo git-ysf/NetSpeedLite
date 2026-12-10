@@ -22,6 +22,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - **Huge speed spike on Android**: a briefly unavailable traffic reading (for example right after boot) no longer shows the phone's whole traffic history as one sample or sets a nonsense peak.
 - **Android monitor after an update**: with start on boot turned on, the speed monitor now starts again right after the app is updated, instead of staying off until the next reboot.
 - **Steady menu bar width (macOS)**: the speed reading keeps one width, so icons to its left no longer shift every second, and macOS and iOS readings roll over to the next unit before `1024.0 KB/s` or `1000.0 Kbps`.
+- **Cut-off status bar speed (Android)**: the number in the status bar icon is now always four characters or fewer, so readings like 99.96 KB/s show as `100` instead of being cut to `100.`.
 - **Version labels**: the Linux binary, macOS and iOS apps reported `1.1.0` and Android `1.0.0` in the v1.2.0 release; all platforms now report the same version.
 
 ### 🔧 Build & CI
