@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.NetworkInformation;
 
 namespace NetSpeedLite
@@ -158,37 +159,42 @@ namespace NetSpeedLite
             };
         }
 
+        // Every speed string is at most "999.9 XB/s" wide: a unit rolls over to the
+        // next one before its number reaches 1000, so the taskbar text never grows
+        // past the width measured in MainForm.UpdateDpiMetrics.
+        private static readonly string[] ByteUnits = { "KB/s", "MB/s", "GB/s", "TB/s" };
+        private static readonly string[] BitUnits = { "Kbps", "Mbps", "Gbps", "Tbps" };
+
         public static string FormatSpeed(double bytesPerSec, bool useBits)
         {
-            if (useBits)
+            if (double.IsNaN(bytesPerSec) || double.IsInfinity(bytesPerSec) || bytesPerSec < 0)
             {
-                double bitsPerSec = bytesPerSec * 8.0;
-                if (bitsPerSec < 1000.0 * 1000.0)
-                {
-                    return string.Format("{0:0.0} Kbps", bitsPerSec / 1000.0);
-                }
-                else if (bitsPerSec < 1000.0 * 1000.0 * 1000.0)
-                {
-                    return string.Format("{0:0.00} Mbps", bitsPerSec / (1000.0 * 1000.0));
-                }
-                else
-                {
-                    return string.Format("{0:0.00} Gbps", bitsPerSec / (1000.0 * 1000.0 * 1000.0));
-                }
+                bytesPerSec = 0;
             }
 
-            if (bytesPerSec < 1024.0 * 1024.0)
+            string[] units = useBits ? BitUnits : ByteUnits;
+            double step = useBits ? 1000.0 : 1024.0;
+            double value = useBits ? (bytesPerSec * 8.0) / 1000.0 : bytesPerSec / 1024.0;
+
+            int unit = 0;
+            while (value >= 999.95 && unit < units.Length - 1)
             {
-                return string.Format("{0:0.0} KB/s", bytesPerSec / 1024.0);
+                value /= step;
+                unit++;
             }
-            else if (bytesPerSec < 1024.0 * 1024.0 * 1024.0)
+
+            // Kilo units keep one decimal ("512.3 KB/s"). Larger units show two
+            // decimals below 100 ("24.85 MB/s") and one above ("512.3 MB/s").
+            string number;
+            if (unit == 0 || value >= 99.995)
             {
-                return string.Format("{0:0.00} MB/s", bytesPerSec / (1024.0 * 1024.0));
+                number = value.ToString("0.0", CultureInfo.CurrentCulture);
             }
             else
             {
-                return string.Format("{0:0.00} GB/s", bytesPerSec / (1024.0 * 1024.0 * 1024.0));
+                number = value.ToString("0.00", CultureInfo.CurrentCulture);
             }
+            return number + " " + units[unit];
         }
 
         public static string FormatSpeed(double bytesPerSec)
