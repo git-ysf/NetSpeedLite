@@ -20,6 +20,15 @@ $src = @(
 )
 $icon = Join-Path $PSScriptRoot "resources\app.ico"
 
+# Single source of truth for the version: src\Properties\AssemblyInfo.cs
+$assemblyInfo = Get-Content (Join-Path $PSScriptRoot "src\Properties\AssemblyInfo.cs") -Raw
+if ($assemblyInfo -notmatch 'AssemblyVersion\("(\d+)\.(\d+)\.(\d+)') {
+    Write-Error "Could not read AssemblyVersion from src\Properties\AssemblyInfo.cs"
+    exit 1
+}
+$version = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+Write-Host "Building NetSpeedLite v$version" -ForegroundColor Cyan
+
 Write-Host "Compiling NetSpeedLite-x64.exe..." -ForegroundColor Cyan
 & $csc /target:winexe /optimize+ /platform:x64 "/win32icon:$icon" "/out:$bin\NetSpeedLite-x64.exe" $src
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -39,7 +48,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item "$bin\NetSpeedLite-x64.exe" -Destination "$bin\NetSpeedLite.exe" -Force
 
 # Create portable distribution zip
-$zipPath = Join-Path $bin "NetSpeedLite-v1.2.0.zip"
+$zipName = "NetSpeedLite-v$version.zip"
+$zipPath = Join-Path $bin $zipName
 $staging = Join-Path $env:TEMP "NetSpeedLite-staging"
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item -ItemType Directory -Path $staging | Out-Null
@@ -57,7 +67,7 @@ $hashTargets = @(
     "NetSpeedLite-x86.exe",
     "NetSpeedLite-AnyCpu.exe",
     "NetSpeedLite-arm.exe",
-    "NetSpeedLite-v1.2.0.zip"
+    $zipName
 )
 $lines = foreach ($name in $hashTargets) {
     $h = (Get-FileHash (Join-Path $bin $name) -Algorithm SHA256).Hash.ToLowerInvariant()

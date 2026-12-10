@@ -16,7 +16,13 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Compile All Architectures (x64, x86, AnyCpu)
+      - name: Verify build.bat Still Compiles
+        shell: cmd
+        run: |
+          call build.bat
+          if errorlevel 1 exit /b 1
+
+      - name: Compile All Architectures (x64, x86, AnyCpu, ARM)
         shell: powershell
         run: |
           powershell -ExecutionPolicy Bypass -File .\build_all.ps1
@@ -28,7 +34,9 @@ jobs:
             "bin\NetSpeedLite-x64.exe",
             "bin\NetSpeedLite-x86.exe",
             "bin\NetSpeedLite-AnyCpu.exe",
-            "bin\NetSpeedLite.exe"
+            "bin\NetSpeedLite-arm.exe",
+            "bin\NetSpeedLite.exe",
+            "bin\SHA256SUMS.txt"
           )
           foreach ($file in $expected) {
             if (!(Test-Path $file)) {
@@ -39,10 +47,10 @@ jobs:
             Write-Host "[OK] $file ($($item.Length) bytes)"
           }
 
-      - name: Generate Checksums
+      - name: Show Checksums
         shell: powershell
         run: |
-          Get-FileHash bin\*.exe -Algorithm SHA256 | Format-Table -AutoSize
+          Get-Content bin\SHA256SUMS.txt
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
