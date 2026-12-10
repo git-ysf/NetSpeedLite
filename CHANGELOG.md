@@ -29,6 +29,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 
 ### 📝 Docs
 - README: Linux, macOS, Android and iOS download links, macOS first-launch help, and checksum verification.
+- New `RELEASING.md` checklist: version bump, draft release and winget update.
 
 ---
 

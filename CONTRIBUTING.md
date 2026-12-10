@@ -36,3 +36,5 @@ NetSpeedLite has **zero external dependencies** and requires no heavy IDE or SDK
    - Run the unit tests: `csc /out:bin\FormatSpeedTests.exe tests\FormatSpeedTests.cs src\NetworkMonitor.cs` then `bin\FormatSpeedTests.exe`.
    - If you change a version number, run `bash scripts/check-versions.sh` so every platform stays in step.
 3. Submit a Pull Request with a clear explanation of your changes.
+
+Maintainers cutting a release: see [RELEASING.md](RELEASING.md).
