@@ -31,33 +31,38 @@ public final class SpeedFormatter {
         }
     }
 
+    private static final String[] BYTE_RATE_UNITS = {"KB/s", "MB/s", "GB/s", "TB/s"};
+    private static final String[] BIT_RATE_UNITS = {"Kbps", "Mbps", "Gbps", "Tbps"};
+
     /**
      * Formats a rate given in bytes per second into either Bytes/s or Bits/s.
+     * The number is always at most four characters (for example "999",
+     * "99.9" or "9.99"), so it fits the status-bar icon without being cut:
+     * a reading moves to the next unit before it would show 1000 or more.
      */
     public static FormattedSpeed formatRate(long bytesPerSec, boolean useBits) {
         long clamped = Math.max(0L, bytesPerSec);
         if (useBits) {
             double bits = clamped * 8.0;
-            if (bits < 1000.0) {
+            if (bits < 999.5) {
                 return new FormattedSpeed(String.format(Locale.US, "%.0f", bits), "bps");
-            } else if (bits < 1_000_000.0) {
-                return new FormattedSpeed(formatCompact(bits / 1000.0), "Kbps");
-            } else if (bits < 1_000_000_000.0) {
-                return new FormattedSpeed(formatCompact(bits / 1_000_000.0), "Mbps");
-            } else {
-                return new FormattedSpeed(formatCompact(bits / 1_000_000_000.0), "Gbps");
             }
+            return scaled(bits / 1000.0, 1000.0, BIT_RATE_UNITS);
         } else {
-            if (clamped < 1024L) {
+            if (clamped < 1000L) {
                 return new FormattedSpeed(String.valueOf(clamped), "B/s");
-            } else if (clamped < 1024L * 1024L) {
-                return new FormattedSpeed(formatCompact(clamped / 1024.0), "KB/s");
-            } else if (clamped < 1024L * 1024L * 1024L) {
-                return new FormattedSpeed(formatCompact(clamped / (1024.0 * 1024.0)), "MB/s");
-            } else {
-                return new FormattedSpeed(formatCompact(clamped / (1024.0 * 1024.0 * 1024.0)), "GB/s");
             }
+            return scaled(clamped / 1024.0, 1024.0, BYTE_RATE_UNITS);
         }
+    }
+
+    private static FormattedSpeed scaled(double value, double step, String[] units) {
+        int unit = 0;
+        while (value >= 999.5 && unit < units.length - 1) {
+            value /= step;
+            unit++;
+        }
+        return new FormattedSpeed(formatCompact(value), units[unit]);
     }
 
     /**
@@ -77,9 +82,10 @@ public final class SpeedFormatter {
     }
 
     private static String formatCompact(double val) {
-        if (val >= 100.0) {
+        // Compare against the rounding points so 99.96 prints "100", not "100.0".
+        if (val >= 99.95) {
             return String.format(Locale.US, "%.0f", val);
-        } else if (val >= 10.0) {
+        } else if (val >= 9.995) {
             return String.format(Locale.US, "%.1f", val);
         } else {
             return String.format(Locale.US, "%.2f", val);
