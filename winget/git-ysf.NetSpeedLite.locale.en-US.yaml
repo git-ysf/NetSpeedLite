@@ -22,6 +22,12 @@ Tags:
 - lightweight
 - featherlight
 - trafficmonitor-alternative
+- network-speed
+- speed-meter
+- upload-speed
+- download-speed
+- windows-11
+- system-tray
 ReleaseNotesUrl: https://github.com/git-ysf/NetSpeedLite/releases/tag/v1.2.0
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
