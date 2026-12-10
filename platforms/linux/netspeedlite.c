@@ -280,34 +280,45 @@ static const IfaceSample *find_iface(const NetSnapshot *snap, const char *name) 
 }
 
 static void format_rate(double bytes_per_sec, UnitMode unit, char *buf, size_t len) {
-    if (bytes_per_sec < 0.0) {
-        bytes_per_sec = 0.0;
+    /* Each unit rolls over before its number reaches 1000, so the text never
+     * grows past "999.99 XB/s" (e.g. 0.98 MB/s, not 1023.99 KB/s) and the
+     * TUI columns and bar width stay steady. */
+    static const char *const byte_units[] = { "KB/s", "MB/s", "GB/s", "TB/s" };
+    static const char *const bit_units[] = { "Kbps", "Mbps", "Gbps", "Tbps" };
+    const size_t unit_count = sizeof(byte_units) / sizeof(byte_units[0]);
+
+    if (!(bytes_per_sec > 0.0)) {
+        bytes_per_sec = 0.0; /* also catches NaN */
     }
 
+    const char *const *units;
+    double step;
+    double value;
     if (unit == UNIT_BITS) {
         double bits = bytes_per_sec * 8.0;
         if (bits < 1000.0) {
             snprintf(buf, len, "%6.0f bps", bits);
-        } else if (bits < 1000.0 * 1000.0) {
-            snprintf(buf, len, "%6.2f Kbps", bits / 1000.0);
-        } else if (bits < 1000.0 * 1000.0 * 1000.0) {
-            snprintf(buf, len, "%6.2f Mbps", bits / (1000.0 * 1000.0));
-        } else {
-            snprintf(buf, len, "%6.2f Gbps", bits / (1000.0 * 1000.0 * 1000.0));
+            return;
         }
-        return;
+        units = bit_units;
+        step = 1000.0;
+        value = bits / 1000.0;
+    } else {
+        if (bytes_per_sec < 1024.0) {
+            snprintf(buf, len, "%6.0f B/s", bytes_per_sec);
+            return;
+        }
+        units = byte_units;
+        step = 1024.0;
+        value = bytes_per_sec / 1024.0;
     }
 
-    /* Binary/SI-friendly byte units matching NetSpeedLite Windows display */
-    if (bytes_per_sec < 1024.0) {
-        snprintf(buf, len, "%6.0f B/s", bytes_per_sec);
-    } else if (bytes_per_sec < 1024.0 * 1024.0) {
-        snprintf(buf, len, "%6.2f KB/s", bytes_per_sec / 1024.0);
-    } else if (bytes_per_sec < 1024.0 * 1024.0 * 1024.0) {
-        snprintf(buf, len, "%6.2f MB/s", bytes_per_sec / (1024.0 * 1024.0));
-    } else {
-        snprintf(buf, len, "%6.2f GB/s", bytes_per_sec / (1024.0 * 1024.0 * 1024.0));
+    size_t u = 0;
+    while (value >= 999.995 && u + 1 < unit_count) {
+        value /= step;
+        u++;
     }
+    snprintf(buf, len, "%6.2f %s", value, units[u]);
 }
 
 static void format_rate_compact(double bytes_per_sec, UnitMode unit, char *buf, size_t len) {
