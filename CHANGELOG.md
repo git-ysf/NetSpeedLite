@@ -9,7 +9,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 ### 🐛 Fixes
 - **`build.bat`** compiles again: it was missing `src\FlyoutForm.cs` and failed with `CS0246` since v1.1.0.
 - **Taskbar text width**: speeds now roll over to the next unit before reaching 1000 (`0.98 MB/s` instead of `1023.9 KB/s`), so the numbers never run into the arrows. Bits mode is measured too.
-- **Double-counted speed with VPN or Hyper-V (Windows)**: only adapters that route to the internet are counted, so VPN, Hyper-V, WSL and Docker adapters no longer double the shown speed.
+- **Double-counted speed with VPN or Hyper-V (Windows)**: only adapters with a default gateway are counted, so internal Hyper-V, WSL and Docker adapters, and VPNs that don't take over the default gateway (such as WireGuard), no longer double the shown speed.
 - **0.0 KB/s blip every 30 seconds (Windows)**: the routine adapter refresh no longer resets the reading, so the taskbar, sparkline and session totals stay continuous. A rare false speed spike when adapters changed is also fixed.
 - **macOS speed drops on fast links**: 32-bit interface counters are now tracked per interface, so passing 4 GiB no longer drops a second of traffic.
 - **False 4 GiB spike on iOS**: when cellular or Wi-Fi reconnects and its counter restarts, the app no longer adds almost 4 GiB to the speed, peak and session total.
