@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.NetworkInformation;
+using System.Text;
 
 namespace NetSpeedLite
 {
@@ -20,6 +21,7 @@ namespace NetSpeedLite
         private long _lastOutBytes = 0;
         private long _lastTimestamp = 0;
         private bool _isFirstSample = true;
+        private string _interfaceSignature = "";
         private int _sampleCount = 0;
 
         public long SessionDownloadBytes { get; private set; }
@@ -89,7 +91,21 @@ namespace NetSpeedLite
                 ActiveAdapterName = _cachedInterfaces.Count > 0
                     ? _cachedInterfaces[0].Name + " · " + _cachedInterfaces[0].Description
                     : "No Active Adapter";
-                _isFirstSample = true; // Calibrate next sample to prevent false spike on adapter change
+
+                // Recalibrate only when the set of counted adapters changed. The routine
+                // 30-second refresh used to recalibrate every time, which showed
+                // 0.0 KB/s for one tick and dropped that second from the session totals.
+                StringBuilder signature = new StringBuilder();
+                foreach (NetworkInterface ni in _cachedInterfaces)
+                {
+                    signature.Append(ni.Id).Append('|');
+                }
+                string newSignature = signature.ToString();
+                if (newSignature != _interfaceSignature)
+                {
+                    _interfaceSignature = newSignature;
+                    _isFirstSample = true; // Prevent a false spike when adapters change
+                }
             }
         }
 
@@ -123,9 +139,15 @@ namespace NetSpeedLite
 
             long currentIn = 0;
             long currentOut = 0;
+            bool recalibrate;
 
             lock (_cachedInterfaces)
             {
+                // Read and clear the flag together with the counters, so an adapter
+                // change on another thread cannot pair new counters with old totals.
+                recalibrate = _isFirstSample;
+                _isFirstSample = false;
+
                 for (int i = 0; i < _cachedInterfaces.Count; i++)
                 {
                     try
@@ -140,12 +162,11 @@ namespace NetSpeedLite
 
             long currentTimestamp = Stopwatch.GetTimestamp();
 
-            if (_isFirstSample)
+            if (recalibrate)
             {
                 _lastInBytes = currentIn;
                 _lastOutBytes = currentOut;
                 _lastTimestamp = currentTimestamp;
-                _isFirstSample = false;
 
                 return new NetworkSpeedSample
                 {
