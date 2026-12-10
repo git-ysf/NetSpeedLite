@@ -14,6 +14,8 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - **macOS speed drops on fast links**: 32-bit interface counters are now tracked per interface, so passing 4 GiB no longer drops a second of traffic.
 - **Double-counted speed with VPN (macOS, iOS)**: VPN tunnel interfaces are no longer added on top of Wi-Fi, Ethernet or cellular.
 - **Double-counted speed with Docker or VPN (Linux)**: by default only physical interfaces are counted (virtual ones such as `docker0`, `veth*`, `wg0` and `ifb*` are skipped); `-i` still picks any interface.
+- **Mistyped interface (Linux)**: `-i` now warns when the interface doesn't exist, and rejects names too long to ever match, instead of silently showing 0 B/s.
+- **Huge speed spike on Android**: a briefly unavailable traffic reading (for example right after boot) no longer shows the phone's whole traffic history as one sample or sets a nonsense peak.
 - **Version labels**: the Linux binary, macOS and iOS apps reported `1.1.0` and Android `1.0.0` in the v1.2.0 release; all platforms now report the same version.
 
 ### 🔧 Build & CI
@@ -23,6 +25,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - NuGet publishing runs only for release tags.
 - Android APKs can be signed with a stable key from repository secrets, so new versions install over old ones.
 - Dependabot keeps GitHub Actions up to date.
+- Pushing a `v*` tag builds every platform and creates a **draft** GitHub release with all files, one `SHA256SUMS.txt` and notes taken from this changelog.
 
 ### 📝 Docs
 - README: Linux, macOS, Android and iOS download links, macOS first-launch help, and checksum verification.
