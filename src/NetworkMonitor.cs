@@ -53,7 +53,7 @@ namespace NetSpeedLite
             lock (_cachedInterfaces)
             {
                 _cachedInterfaces.Clear();
-                string primaryName = null;
+                List<NetworkInterface> upInterfaces = new List<NetworkInterface>();
                 try
                 {
                     NetworkInterface[] all = NetworkInterface.GetAllNetworkInterfaces();
@@ -63,18 +63,52 @@ namespace NetSpeedLite
                             ni.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                             ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                         {
-                            _cachedInterfaces.Add(ni);
-                            if (primaryName == null)
-                            {
-                                primaryName = ni.Name + " · " + ni.Description;
-                            }
+                            upInterfaces.Add(ni);
                         }
                     }
                 }
                 catch {}
-                ActiveAdapterName = primaryName ?? "No Active Adapter";
+
+                // Count only adapters that route to the internet (they have a default
+                // gateway). The same bytes otherwise show up twice: once on a VPN or
+                // WireGuard adapter and again on the Wi-Fi/Ethernet adapter carrying it,
+                // or on both a Hyper-V/WSL/Docker vEthernet switch and the physical NIC.
+                // If no adapter reports a gateway, fall back to every adapter that is up.
+                foreach (NetworkInterface ni in upInterfaces)
+                {
+                    if (HasGateway(ni))
+                    {
+                        _cachedInterfaces.Add(ni);
+                    }
+                }
+                if (_cachedInterfaces.Count == 0)
+                {
+                    _cachedInterfaces.AddRange(upInterfaces);
+                }
+
+                ActiveAdapterName = _cachedInterfaces.Count > 0
+                    ? _cachedInterfaces[0].Name + " · " + _cachedInterfaces[0].Description
+                    : "No Active Adapter";
                 _isFirstSample = true; // Calibrate next sample to prevent false spike on adapter change
             }
+        }
+
+        private static bool HasGateway(NetworkInterface ni)
+        {
+            try
+            {
+                foreach (GatewayIPAddressInformation gw in ni.GetIPProperties().GatewayAddresses)
+                {
+                    if (gw != null && gw.Address != null &&
+                        !gw.Address.Equals(System.Net.IPAddress.Any) &&
+                        !gw.Address.Equals(System.Net.IPAddress.IPv6Any))
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch {}
+            return false;
         }
 
         public NetworkSpeedSample GetCurrentSpeed()
