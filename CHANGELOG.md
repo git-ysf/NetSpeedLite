@@ -4,6 +4,26 @@ All notable changes to **NetSpeedLite** are documented in this file.
 
 ---
 
+## [Unreleased]
+
+### 🐛 Fixes
+- **`build.bat`** compiles again: it was missing `src\FlyoutForm.cs` and failed with `CS0246` since v1.1.0.
+- **Taskbar text width**: speeds now roll over to the next unit before reaching 1000 (`0.98 MB/s` instead of `1023.9 KB/s`), so the numbers never run into the arrows. Bits mode is measured too.
+- **Version labels**: the Linux binary, macOS and iOS apps reported `1.1.0` and Android `1.0.0` in the v1.2.0 release; all platforms now report the same version.
+
+### 🔧 Build & CI
+- `build_all.ps1` reads the version from `AssemblyInfo.cs` for the zip and `SHA256SUMS.txt`.
+- New `tests/FormatSpeedTests.cs` and `scripts/check-versions.sh`, both run in CI.
+- CI checks the ARM build and `build.bat`, uses a read-only token, and cancels superseded PR runs.
+- NuGet publishing runs only for release tags.
+- Android APKs can be signed with a stable key from repository secrets, so new versions install over old ones.
+- Dependabot keeps GitHub Actions up to date.
+
+### 📝 Docs
+- README: Linux, macOS, Android and iOS download links, macOS first-launch help, and checksum verification.
+
+---
+
 ## [v1.2.0] — 2026-11-28
 
 ### 🌐 Cross-Platform Edition
