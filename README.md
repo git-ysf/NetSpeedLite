@@ -1,7 +1,8 @@
 # 🚀 NetSpeedLite — Ultra-Featherlight Live Network Speed Monitor for Windows 11 & 10 Taskbar
 
 > **A modern, zero-bloat, open-source alternative to TrafficMonitor, NetSpeedMonitor, and DU Meter.**  
-> Real-time upload and download speed displayed directly on your Windows taskbar with microscopic resource usage.
+> Real-time upload and download speed displayed directly on your Windows taskbar with microscopic resource usage.  
+> Also available as a **macOS menu bar app**, a **Linux Waybar / Polybar module and terminal monitor**, an **Android status bar monitor** and an **iOS widget**.
 
 <div align="center">
 
@@ -13,7 +14,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/git-ysf/NetSpeedLite?color=blue&label=Latest%20Release)](https://github.com/git-ysf/NetSpeedLite/releases/latest)
 [![CI Status](https://github.com/git-ysf/NetSpeedLite/actions/workflows/ci.yml/badge.svg)](https://github.com/git-ysf/NetSpeedLite/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform: Windows 11 / 10](https://img.shields.io/badge/Platform-Windows%2011%20%7C%2010-0078D4.svg)](https://microsoft.com/windows)
+[![Platforms: Windows, macOS, Linux, Android, iOS](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-0078D4.svg)](#-cross-platform-editions)
 [![Binary Size](https://img.shields.io/badge/Binary%20Size-~40%20KB-success.svg)](#)
 [![RAM Usage](https://img.shields.io/badge/RAM%20Usage-~5%20MB-brightgreen.svg)](#)
 [![CPU Usage](https://img.shields.io/badge/CPU%20Usage-0.00%25-brightgreen.svg)](#)
@@ -24,6 +25,8 @@
 <img src="resources/preview.png" alt="NetSpeedLite Showcase — Transparent Taskbar Pill, Opaque Hover Telemetry Card, and 10 Adaptive Themes" width="880"/>
 
 </div>
+
+**Contents:** [What it is](#-what-is-netspeedlite) · [Cross-platform editions](#-cross-platform-editions) · [Download](#-supported-devices--download-options) · [Features](#-key-features--architectural-highlights) · [FAQ](#-frequently-asked-questions-faq) · [Build from source](#building-from-source)
 
 ---
 
@@ -40,6 +43,20 @@ Unlike heavy monitoring suites that consume hundreds of megabytes of RAM or thro
 │                               ↓ 24.85 MB/s  ∿                          │
 └────────────────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## 🌐 Cross-Platform Editions
+
+NetSpeedLite now includes native, zero-bloat editions across desktop and mobile platforms under [`platforms/`](platforms):
+
+| Platform | Artifact / Output | Highlights | Build / Source |
+| :--- | :--- | :--- | :--- |
+| **Windows 11 / 10** | `NetSpeedLite-x64.exe` / `AnyCpu` / `x86` | Native C# WinForms taskbar glass pill, hover telemetry card, 10 themes | [`src/`](src) (`build_all.ps1`) |
+| **Android** | `NetSpeedLite-Android.apk` | Native Java foreground service, live notification speed readout (`TrafficStats`), zero external dependencies | [`platforms/android/`](platforms/android) |
+| **macOS** | `NetSpeedLite-macOS.zip` | Universal (`arm64` + `x86_64`) Swift/AppKit menu bar app with popover telemetry card & sparkline | [`platforms/macos/`](platforms/macos) (`build_macos.sh`) |
+| **Linux** | `netspeedlite-linux-x86_64` | Zero-dependency C99 binary reading `/proc/net/dev` with `--waybar`, `--polybar`, `--tui`, `--once`, and `--json` modes | [`platforms/linux/`](platforms/linux) (`Makefile`) |
+| **iOS / iPadOS** | `NetSpeedLite-iOS-unsigned.ipa` / Xcode | Native SwiftUI + WidgetKit app & live widgets (built via XcodeGen / Xcode) | [`platforms/ios/`](platforms/ios) (`build_ios.sh`) |
 
 ---
 
@@ -64,12 +81,16 @@ Why switch to NetSpeedLite? Here is how it compares against popular legacy and c
 
 NetSpeedLite runs on all modern and legacy Windows devices with zero installation required:
 
-### 📱 Supported Device Categories
+<details>
+<summary><b>📱 Supported devices</b> (laptops, desktops, 2-in-1s, gaming handhelds, ARM64 Copilot+ PCs)</summary>
+
 - 💻 **Laptops & Ultrabooks:** Lenovo (IdeaPad Pro, Legion, ThinkPad, Yoga), Dell (XPS, Inspiron, Latitude), HP (Spectre, Envy, Omen), ASUS (ZenBook, ROG, TUF), Acer, Samsung Galaxy Book.
 - 🖥️ **Desktops & Workstations:** Custom PC builds, Intel NUCs, Mini PCs (Beelink, Minisforum), video editing and 3D rendering workstations.
 - 📱 **2-in-1s & Tablets:** Microsoft Surface Pro / Surface Laptop / Surface Go, HP Pavilion x360, Dell 2-in-1s.
 - 🎮 **Windows Gaming Handhelds:** ASUS ROG Ally / Ally X, Lenovo Legion Go, MSI Claw, Steam Deck (running Windows 11/10).
 - ⚡ **ARM64 & Copilot+ PCs:** Qualcomm Snapdragon X Elite & Snapdragon X Plus devices (Surface Pro 11, Surface Laptop 7, Lenovo Yoga Slim 7x, Dell XPS 13 Copilot+).
+
+</details>
 
 ---
 
@@ -78,6 +99,8 @@ NetSpeedLite runs on all modern and legacy Windows devices with zero installatio
 ```powershell
 winget install git-ysf.NetSpeedLite
 ```
+
+> ⏳ *The winget listing is waiting for approval in the Windows Package Manager repository. Until it appears, use the direct downloads below.*
 
 ---
 
@@ -94,7 +117,7 @@ winget install git-ysf.NetSpeedLite
 
 > 💡 *All builds are completely portable: single standalone `.exe` files with no installer needed. Browse all current and previous releases (`v1.0.0` – `v1.2.0`) on the [GitHub Releases Page](https://github.com/git-ysf/NetSpeedLite/releases) or see [`CHANGELOG.md`](CHANGELOG.md).*
 
-### 🐧 Linux, 🍎 macOS & 🤖 Android Downloads
+### 🐧 Linux, 🍎 macOS, 🤖 Android & 📱 iOS Downloads
 
 | Platform | File | Direct Download |
 | :--- | :--- | :---: |
@@ -111,7 +134,7 @@ chmod +x netspeedlite
 ./netspeedlite --tui        # or --waybar / --polybar / --once / --json
 ```
 
-**macOS first launch:** the app is not notarized by Apple, so macOS may say it "can't be opened". Unzip it, move `NetSpeedLite.app` to `Applications` and try to open it once. Then open **System Settings > Privacy & Security** and click **Open Anyway** (on macOS 14 and earlier, right-clicking the app and choosing **Open** also works). Or run:
+<a id="macos-first-launch"></a>**macOS first launch:** the app is not notarized by Apple, so macOS may say it "can't be opened". Unzip it, move `NetSpeedLite.app` to `Applications` and try to open it once. Then open **System Settings > Privacy & Security** and click **Open Anyway** (on macOS 14 and earlier, right-clicking the app and choosing **Open** also works). Or run:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/NetSpeedLite.app
@@ -184,24 +207,37 @@ No. NetSpeedLite contains **zero telemetry, zero analytics, and zero remote netw
 ### How do I make NetSpeedLite start automatically with Windows?
 Simply right-click the speed numbers on your taskbar and check **Start with Windows**. It automatically creates a lightweight user startup entry in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 
+### How do I show network speed in the macOS menu bar?
+Download [NetSpeedLite-macOS.zip](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-macOS.zip), unzip it and move `NetSpeedLite.app` to `Applications`. The download and upload speed appears in the menu bar; click it for the live graph, peaks and session totals. See [macOS first launch](#macos-first-launch) if macOS says the app can't be opened.
+
+### How do I add a network speed module to Waybar or Polybar?
+Put the [Linux binary](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/netspeedlite-linux-x86_64) on your `PATH` as `netspeedlite`, then add this module to your Waybar config:
+
+```jsonc
+"custom/netspeedlite": {
+  "exec": "netspeedlite --waybar --interval 1000",
+  "return-type": "json",
+  "restart-interval": 5
+}
+```
+
+For Polybar, use `exec = netspeedlite --polybar` with `tail = true`. Ready-made configs are in [`platforms/linux/waybar`](platforms/linux/waybar) and [`platforms/linux/polybar`](platforms/linux/polybar).
+
+### How do I see internet speed in the Android status bar?
+Install [NetSpeedLite-Android.apk](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-Android.apk), open it once and allow notifications. The current speed then shows in the status bar and notification shade, and can start automatically when the phone boots.
+
+### Is NetSpeedLite safe?
+The full source code is in this repository under the MIT license, every release is built by [GitHub Actions](https://github.com/git-ysf/NetSpeedLite/actions/workflows/ci.yml), and you can [check each download](#-verify-your-download) against `SHA256SUMS.txt`. Windows SmartScreen may warn about any new unsigned app; choose **More info > Run anyway** if you trust the download.
+
+### How do I uninstall NetSpeedLite on Windows?
+Right-click the speed numbers, untick **Start with Windows**, choose **Exit**, then delete the `.exe`. Settings are kept in `HKCU\Software\NetSpeedLite`, which you can delete too.
+
 ### Does it support Snapdragon X Elite Copilot+ PCs?
 Yes! Download the [NetSpeedLite-AnyCpu.exe](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-AnyCpu.exe) build, which JIT-compiles natively for ARM64 hardware with maximum execution speed and zero battery drain.
 
 ---
 
-## 🌐 Cross-Platform Editions
-
-NetSpeedLite now includes native, zero-bloat editions across desktop and mobile platforms under [`platforms/`](platforms):
-
-| Platform | Artifact / Output | Highlights | Build / Source |
-| :--- | :--- | :--- | :--- |
-| **Windows 11 / 10** | `NetSpeedLite-x64.exe` / `AnyCpu` / `x86` | Native C# WinForms taskbar glass pill, hover telemetry card, 10 themes | [`src/`](src) (`build_all.ps1`) |
-| **Android** | `NetSpeedLite-Android.apk` | Native Java foreground service, live notification speed readout (`TrafficStats`), zero external dependencies | [`platforms/android/`](platforms/android) |
-| **macOS** | `NetSpeedLite-macOS.zip` | Universal (`arm64` + `x86_64`) Swift/AppKit menu bar app with popover telemetry card & sparkline | [`platforms/macos/`](platforms/macos) (`build_macos.sh`) |
-| **Linux** | `netspeedlite-linux-x86_64` | Zero-dependency C99 binary reading `/proc/net/dev` with `--waybar`, `--polybar`, `--tui`, `--once`, and `--json` modes | [`platforms/linux/`](platforms/linux) (`Makefile`) |
-| **iOS / iPadOS** | `NetSpeedLite-iOS-unsigned.ipa` / Xcode | Native SwiftUI + WidgetKit app & live widgets (built via XcodeGen / Xcode) | [`platforms/ios/`](platforms/ios) (`build_ios.sh`) |
-
----
+<a id="building-from-source"></a>
 
 ## 🛠️ Building from Source
 
@@ -220,6 +256,12 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```cmd
 build.bat
 ```
+
+---
+
+## ⭐ Support NetSpeedLite
+
+If NetSpeedLite is useful to you, **star the repository** so more people can find it, and [report bugs or ideas](https://github.com/git-ysf/NetSpeedLite/issues). Contributions are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 

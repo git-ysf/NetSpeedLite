@@ -35,6 +35,8 @@ All notable changes to **NetSpeedLite** are documented in this file.
 ### 📝 Docs
 - README: Linux, macOS, Android and iOS download links, macOS first-launch help, and checksum verification.
 - New `RELEASING.md` checklist: version bump, draft release and winget update.
+- README: table of contents, every platform in the intro and badge, the cross-platform section moved up, the device list folded away, more FAQ answers (macOS menu bar, Waybar/Polybar, Android, safety, uninstalling) and a note that the winget listing is still awaiting approval.
+- New `docs/` website for GitHub Pages with search-friendly titles, structured data and a sitemap, a 1280×640 social preview image (`resources/social-preview.png`), and a `CODE_OF_CONDUCT.md`.
 
 ---
 
