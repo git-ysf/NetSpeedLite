@@ -12,6 +12,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - **Double-counted speed with VPN or Hyper-V (Windows)**: only adapters that route to the internet are counted, so VPN, Hyper-V, WSL and Docker adapters no longer double the shown speed.
 - **0.0 KB/s blip every 30 seconds (Windows)**: the routine adapter refresh no longer resets the reading, so the taskbar, sparkline and session totals stay continuous. A rare false speed spike when adapters changed is also fixed.
 - **macOS speed drops on fast links**: 32-bit interface counters are now tracked per interface, so passing 4 GiB no longer drops a second of traffic.
+- **False 4 GiB spike on iOS**: when cellular or Wi-Fi reconnects and its counter restarts, the app no longer adds almost 4 GiB to the speed, peak and session total.
 - **Double-counted speed with VPN (macOS, iOS)**: VPN tunnel interfaces are no longer added on top of Wi-Fi, Ethernet or cellular.
 - **Double-counted speed with Docker or VPN (Linux)**: by default only physical interfaces are counted (virtual ones such as `docker0`, `veth*`, `wg0` and `ifb*` are skipped); `-i` still picks any interface.
 - **Mistyped interface (Linux)**: `-i` now warns when the interface doesn't exist, and rejects names too long to ever match, instead of silently showing 0 B/s.
