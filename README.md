@@ -111,7 +111,7 @@ chmod +x netspeedlite
 ./netspeedlite --tui        # or --waybar / --polybar / --once / --json
 ```
 
-**macOS first launch:** the app is not notarized by Apple, so macOS may say it "can't be opened". Unzip it, move `NetSpeedLite.app` to `Applications`, then either right-click it and choose **Open**, or run:
+**macOS first launch:** the app is not notarized by Apple, so macOS may say it "can't be opened". Unzip it, move `NetSpeedLite.app` to `Applications` and try to open it once. Then open **System Settings > Privacy & Security** and click **Open Anyway** (on macOS 14 and earlier, right-clicking the app and choosing **Open** also works). Or run:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/NetSpeedLite.app
