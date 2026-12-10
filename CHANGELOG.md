@@ -16,6 +16,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - **Double-counted speed with VPN (macOS, iOS)**: VPN tunnel interfaces are no longer added on top of Wi-Fi, Ethernet or cellular.
 - **Double-counted speed with Docker or VPN (Linux)**: by default only physical interfaces are counted (virtual ones such as `docker0`, `veth*`, `wg0` and `ifb*` are skipped); `-i` still picks any interface.
 - **Mistyped interface (Linux)**: `-i` now warns when the interface doesn't exist, and rejects names too long to ever match, instead of silently showing 0 B/s.
+- **Start with Windows (Windows)**: after you download a new version under another name or folder, Windows now starts the copy you run instead of the old one.
 - **Huge speed spike on Android**: a briefly unavailable traffic reading (for example right after boot) no longer shows the phone's whole traffic history as one sample or sets a nonsense peak.
 - **Version labels**: the Linux binary, macOS and iOS apps reported `1.1.0` and Android `1.0.0` in the v1.2.0 release; all platforms now report the same version.
 
