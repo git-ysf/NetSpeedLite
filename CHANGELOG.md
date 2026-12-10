@@ -21,6 +21,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - **Start with Windows (Windows)**: after you download a new version under another name or folder, Windows now starts the copy you run instead of the old one.
 - **Huge speed spike on Android**: a briefly unavailable traffic reading (for example right after boot) no longer shows the phone's whole traffic history as one sample or sets a nonsense peak.
 - **Android monitor after an update**: with start on boot turned on, the speed monitor now starts again right after the app is updated, instead of staying off until the next reboot.
+- **Steady menu bar width (macOS)**: the speed reading keeps one width, so icons to its left no longer shift every second, and macOS and iOS readings roll over to the next unit before `1024.0 KB/s` or `1000.0 Kbps`.
 - **Version labels**: the Linux binary, macOS and iOS apps reported `1.1.0` and Android `1.0.0` in the v1.2.0 release; all platforms now report the same version.
 
 ### 🔧 Build & CI
@@ -36,6 +37,7 @@ All notable changes to **NetSpeedLite** are documented in this file.
 - README: Linux, macOS, Android and iOS download links, macOS first-launch help, and checksum verification.
 - New `RELEASING.md` checklist: version bump, draft release and winget update.
 - README: table of contents, every platform in the intro and badge, the cross-platform section moved up, the device list folded away, more FAQ answers (macOS menu bar, Waybar/Polybar, Android, safety, uninstalling) and a note that the winget listing is still awaiting approval.
+- Bug report form asks for the edition, version and VPN setup, and the New issue page links to the security policy and the FAQ.
 - New `docs/` website for GitHub Pages with search-friendly titles, structured data and a sitemap, a 1280×640 social preview image (`resources/social-preview.png`), and a `CODE_OF_CONDUCT.md`.
 
 ---
