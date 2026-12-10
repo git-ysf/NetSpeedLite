@@ -32,7 +32,10 @@ netspeedlite --waybar               # Waybar JSON stream
 netspeedlite --polybar --theme nord # Polybar stream
 netspeedlite --once                 # Single snapshot
 netspeedlite --json -i eth0         # Single JSON snapshot for eth0
+netspeedlite --tui --all-ifaces     # Also count docker0, veth*, wg0 and other virtual interfaces
 ```
+
+By default only physical interfaces (those with a `/sys/class/net/<name>/device` link, such as Ethernet, Wi-Fi, USB tethering or a VM's virtio NIC) are counted, so traffic through Docker bridges, VPN tunnels or `ifb` mirrors is not counted twice. If a machine has no physical interface (for example inside a container), every interface except `lo` is counted.
 
 ## Bar Integration
 
