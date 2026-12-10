@@ -194,11 +194,18 @@ public class SpeedMonitorService extends Service {
         long currentTx = safeTotalTxBytes();
 
         long elapsedMs = Math.max(200L, nowMs - lastSampleTimeMs);
-        long deltaRx = (lastRxBytes >= 0 && currentRx >= lastRxBytes) ? (currentRx - lastRxBytes) : 0L;
-        long deltaTx = (lastTxBytes >= 0 && currentTx >= lastTxBytes) ? (currentTx - lastTxBytes) : 0L;
+        long deltaRx = counterDelta(lastRxBytes, currentRx);
+        long deltaTx = counterDelta(lastTxBytes, currentTx);
 
-        lastRxBytes = currentRx;
-        lastTxBytes = currentTx;
+        // When a reading is unavailable, keep the last good total so the next good
+        // reading is compared with it, rather than with 0 (which would show the
+        // phone's whole lifetime traffic as one huge spike and peak).
+        if (currentRx != TrafficStats.UNSUPPORTED) {
+            lastRxBytes = currentRx;
+        }
+        if (currentTx != TrafficStats.UNSUPPORTED) {
+            lastTxBytes = currentTx;
+        }
         lastSampleTimeMs = nowMs;
 
         long rxPerSec = (deltaRx * 1000L) / elapsedMs;
@@ -257,14 +264,24 @@ public class SpeedMonitorService extends Service {
         }
     }
 
+    /** Returns TrafficStats.UNSUPPORTED (-1) when the total is not available. */
     private long safeTotalRxBytes() {
         long val = TrafficStats.getTotalRxBytes();
-        return val == TrafficStats.UNSUPPORTED ? 0L : val;
+        return val < 0 ? TrafficStats.UNSUPPORTED : val;
     }
 
+    /** Returns TrafficStats.UNSUPPORTED (-1) when the total is not available. */
     private long safeTotalTxBytes() {
         long val = TrafficStats.getTotalTxBytes();
-        return val == TrafficStats.UNSUPPORTED ? 0L : val;
+        return val < 0 ? TrafficStats.UNSUPPORTED : val;
+    }
+
+    /** Bytes moved between two totals, or 0 if either is unavailable or the counter was reset. */
+    static long counterDelta(long previous, long current) {
+        if (previous < 0 || current < 0 || current < previous) {
+            return 0L;
+        }
+        return current - previous;
     }
 
     private void ensureNotificationChannel() {
