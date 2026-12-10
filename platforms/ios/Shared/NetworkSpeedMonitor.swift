@@ -223,7 +223,9 @@ final class NetworkSpeedMonitor: ObservableObject {
                sa.pointee.sa_family == UInt8(AF_LINK),
                let dataPtr = addr.ifa_data {
                 let name = String(cString: addr.ifa_name)
-                if name.hasPrefix("en") || name.hasPrefix("pdp_ip") || name.hasPrefix("utun") {
+                // Wi-Fi (en*) and cellular (pdp_ip*) only: VPN tunnels (utun*) carry
+                // bytes already counted on those, so adding them doubled the speed.
+                if name.hasPrefix("en") || name.hasPrefix("pdp_ip") {
                     let networkData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
                     counters[name] = (networkData.ifi_ibytes, networkData.ifi_obytes)
 
