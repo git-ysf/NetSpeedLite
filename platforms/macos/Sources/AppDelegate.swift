@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .medium)
             button.title = "↓ 0.0 KB/s  ↑ 0.0 KB/s"
         }
+        updateStatusItemWidth()
 
         popover.contentViewController = popoverVC
         popover.behavior = .transient
@@ -50,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popoverVC.onToggleUnit = { [weak self] in
             guard let self = self else { return }
             self.useBits.toggle()
+            self.updateStatusItemWidth()
             self.refreshUI()
         }
         popoverVC.onSelectTheme = { [weak self] theme in
@@ -72,6 +74,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer
         tick()
+    }
+
+    /// Keeps the menu bar item one width, sized for the widest reading in the
+    /// current unit, so the icons to its left don't shift every second.
+    private func updateStatusItemWidth() {
+        guard let font = statusItem.button?.font else { return }
+        let widest = useBits
+            ? ["999.9 Kbps", "999.99 Mbps", "999.99 Gbps"]
+            : ["1023.9 KB/s", "1023.99 MB/s", "1023.99 GB/s"]
+        let attributes: [NSAttributedString.Key: Any] = [.font: font]
+        var width: CGFloat = 0
+        for sample in widest {
+            let title = "↓ \(sample)  ↑ \(sample)" as NSString
+            width = max(width, title.size(withAttributes: attributes).width)
+        }
+        statusItem.length = ceil(width) + 12
     }
 
     private func tick() {
@@ -169,6 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func menuToggleUnit() {
         useBits.toggle()
+        updateStatusItemWidth()
         refreshUI()
     }
 

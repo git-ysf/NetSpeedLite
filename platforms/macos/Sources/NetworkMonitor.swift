@@ -144,18 +144,21 @@ final class NetworkMonitor {
     static func formatSpeed(_ bytesPerSec: Double, useBits: Bool) -> String {
         if useBits {
             let bits = bytesPerSec * 8.0
-            if bits < 1_000_000.0 {
+            // Move to the next unit before rounding would print "1000.0 Kbps"
+            // or "1000.00 Mbps".
+            if bits < 999_950.0 {
                 return String(format: "%.1f Kbps", bits / 1_000.0)
-            } else if bits < 1_000_000_000.0 {
+            } else if bits < 999_995_000.0 {
                 return String(format: "%.2f Mbps", bits / 1_000_000.0)
             } else {
                 return String(format: "%.2f Gbps", bits / 1_000_000_000.0)
             }
         }
 
-        if bytesPerSec < 1024.0 * 1024.0 {
+        // Same for bytes: never "1024.0 KB/s" or "1024.00 MB/s".
+        if bytesPerSec < 1023.95 * 1024.0 {
             return String(format: "%.1f KB/s", bytesPerSec / 1024.0)
-        } else if bytesPerSec < 1024.0 * 1024.0 * 1024.0 {
+        } else if bytesPerSec < 1023.995 * 1024.0 * 1024.0 {
             return String(format: "%.2f MB/s", bytesPerSec / (1024.0 * 1024.0))
         } else {
             return String(format: "%.2f GB/s", bytesPerSec / (1024.0 * 1024.0 * 1024.0))
