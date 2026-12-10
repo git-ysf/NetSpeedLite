@@ -254,7 +254,7 @@ static bool read_proc_net_dev(NetSnapshot *snap, const char *iface_filter, bool 
 
         if (snap->count < MAX_IFACES) {
             IfaceSample *s = &snap->ifaces[snap->count++];
-            snprintf(s->name, sizeof(s->name), "%s", name);
+            snprintf(s->name, sizeof(s->name), "%.*s", (int)(sizeof(s->name) - 1), name);
             s->rx_bytes = rx_bytes;
             s->tx_bytes = tx_bytes;
         }
