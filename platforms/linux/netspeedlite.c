@@ -486,7 +486,12 @@ static bool parse_args(int argc, char **argv, Config *cfg) {
                 fprintf(stderr, "Error: %s requires an interface name\n", arg);
                 return false;
             }
-            snprintf(cfg->iface_filter, sizeof(cfg->iface_filter), "%s", argv[++i]);
+            const char *iface = argv[++i];
+            if (strlen(iface) >= sizeof(cfg->iface_filter)) {
+                fprintf(stderr, "Error: interface name too long: %s\n", iface);
+                return false;
+            }
+            snprintf(cfg->iface_filter, sizeof(cfg->iface_filter), "%s", iface);
         } else if (strcmp(arg, "-t") == 0 || strcmp(arg, "--interval") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "Error: %s requires milliseconds\n", arg);
@@ -732,6 +737,11 @@ int main(int argc, char **argv) {
     if (!read_proc_net_dev(&prev, cfg.iface_filter, cfg.all_ifaces)) {
         fprintf(stderr, "Error: failed to read %s: %s\n", PROC_NET_DEV, strerror(errno));
         return 1;
+    }
+    if (cfg.iface_filter[0] != '\0' && prev.count == 0) {
+        /* Keep running (it may appear later, e.g. USB tethering), but say so. */
+        fprintf(stderr, "Warning: interface '%s' not found in %s; showing 0 until it appears\n",
+                cfg.iface_filter, PROC_NET_DEV);
     }
 
     if (cfg.mode == MODE_TUI) {
