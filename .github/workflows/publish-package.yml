@@ -26,10 +26,10 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup NuGet
-        uses: nuget/setup-nuget@v2
+        uses: nuget/setup-nuget@v4
 
       - name: Compile All Architectures
         shell: powershell
@@ -42,7 +42,7 @@ jobs:
           nuget pack nuget\NetSpeedLite.nuspec -OutputDirectory bin
 
       - name: Upload NuGet Package Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NetSpeedLite-NuGetPackage
           path: bin/*.nupkg
