@@ -120,6 +120,7 @@ namespace NetSpeedLite
             this.TopMost = true;
 
             LoadPreferences();
+            RefreshAutoStartPath();
             DetectTaskbarTheme();
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
@@ -820,6 +821,31 @@ namespace NetSpeedLite
                     {
                         if (enable) key.SetValue(APP_NAME, "\"" + Application.ExecutablePath + "\"");
                         else key.DeleteValue(APP_NAME, false);
+                    }
+                }
+            }
+            catch {}
+        }
+
+        /// <summary>
+        /// If "Start with Windows" is on but points at another copy of the app (for
+        /// example an older download), point it at this copy, so Windows starts the
+        /// version the user actually runs.
+        /// </summary>
+        private static void RefreshAutoStartPath()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RUN_KEY, true))
+                {
+                    if (key == null) return;
+                    string current = key.GetValue(APP_NAME) as string;
+                    if (current == null) return;
+
+                    string wanted = "\"" + Application.ExecutablePath + "\"";
+                    if (!string.Equals(current, wanted, StringComparison.OrdinalIgnoreCase))
+                    {
+                        key.SetValue(APP_NAME, wanted);
                     }
                 }
             }
