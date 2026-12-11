@@ -4,6 +4,40 @@ All notable changes to **NetSpeedLite** are documented in this file.
 
 ---
 
+## [Unreleased]
+
+### 🐛 Fixes
+- **`build.bat`** compiles again: it was missing `src\FlyoutForm.cs` and failed with `CS0246` since v1.1.0.
+- **Taskbar text width**: speeds now roll over to the next unit before reaching 1000 (`0.98 MB/s` instead of `1023.9 KB/s`), so the numbers never run into the arrows. Bits mode is measured too.
+- **Double-counted speed with VPN or Hyper-V (Windows)**: only adapters with a default gateway are counted, so internal Hyper-V, WSL and Docker adapters, and VPNs that don't take over the default gateway (such as WireGuard), no longer double the shown speed.
+- **0.0 KB/s blip every 30 seconds (Windows)**: the routine adapter refresh no longer resets the reading, so the taskbar, sparkline and session totals stay continuous. A rare false speed spike when adapters changed is also fixed.
+- **macOS speed drops on fast links**: 32-bit interface counters are now tracked per interface, so passing 4 GiB no longer drops a second of traffic.
+- **False 4 GiB spike on iOS**: when cellular or Wi-Fi reconnects and its counter restarts, the app no longer adds almost 4 GiB to the speed, peak and session total.
+- **Double-counted speed with VPN (macOS, iOS)**: VPN tunnel interfaces are no longer added on top of Wi-Fi, Ethernet or cellular.
+- **Double-counted speed with Docker or VPN (Linux)**: by default only physical interfaces are counted (virtual ones such as `docker0`, `veth*`, `wg0` and `ifb*` are skipped); `-i` still picks any interface.
+- **Leftover processes (Linux)**: `--waybar` and `--polybar` now exit when the bar closes the pipe, instead of piling up one background process per bar reload.
+- **Speed text width (Linux)**: like Windows, each unit now rolls over before 1000 (`0.98 MB/s` instead of `1003.00 KB/s`), so terminal columns and bar text stay steady.
+- **Mistyped interface (Linux)**: `-i` now warns when the interface doesn't exist, and rejects names too long to ever match, instead of silently showing 0 B/s.
+- **Start with Windows (Windows)**: after you download a new version under another name or folder, Windows now starts the copy you run instead of the old one.
+- **Huge speed spike on Android**: a briefly unavailable traffic reading (for example right after boot) no longer shows the phone's whole traffic history as one sample or sets a nonsense peak.
+- **Android monitor after an update**: with start on boot turned on, the speed monitor now starts again right after the app is updated, instead of staying off until the next reboot.
+- **Version labels**: the Linux binary, macOS and iOS apps reported `1.1.0` and Android `1.0.0` in the v1.2.0 release; all platforms now report the same version.
+
+### 🔧 Build & CI
+- `build_all.ps1` reads the version from `AssemblyInfo.cs` for the zip and `SHA256SUMS.txt`.
+- New `tests/FormatSpeedTests.cs`, `tests/linux/format_rate_test.c` and `scripts/check-versions.sh`, all run in CI.
+- CI checks the ARM build and `build.bat`, uses a read-only token, and cancels superseded PR runs.
+- NuGet publishing runs only for release tags.
+- Android APKs can be signed with a stable key from repository secrets, so new versions install over old ones.
+- Dependabot keeps GitHub Actions up to date.
+- Pushing a `v*` tag builds every platform and creates a **draft** GitHub release with all files, one `SHA256SUMS.txt` and notes taken from this changelog.
+
+### 📝 Docs
+- README: Linux, macOS, Android and iOS download links, macOS first-launch help, and checksum verification.
+- New `RELEASING.md` checklist: version bump, draft release and winget update.
+
+---
+
 ## [v1.2.0] — 2026-11-28
 
 ### 🌐 Cross-Platform Edition

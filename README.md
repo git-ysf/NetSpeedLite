@@ -94,6 +94,45 @@ winget install git-ysf.NetSpeedLite
 
 > 💡 *All builds are completely portable: single standalone `.exe` files with no installer needed. Browse all current and previous releases (`v1.0.0` – `v1.2.0`) on the [GitHub Releases Page](https://github.com/git-ysf/NetSpeedLite/releases) or see [`CHANGELOG.md`](CHANGELOG.md).*
 
+### 🐧 Linux, 🍎 macOS & 🤖 Android Downloads
+
+| Platform | File | Direct Download |
+| :--- | :--- | :---: |
+| **Linux (x86_64)** | Single C99 binary with no dependencies | [**netspeedlite-linux-x86_64**](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/netspeedlite-linux-x86_64) |
+| **macOS 12+ (Apple Silicon & Intel)** | Universal menu bar app | [**NetSpeedLite-macOS.zip**](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-macOS.zip) |
+| **Android 8.0+** | Status-bar speed monitor APK | [**NetSpeedLite-Android.apk**](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-Android.apk) |
+| **iOS / iPadOS 16+** | Unsigned IPA for sideloading, or build from source | [**NetSpeedLite-iOS-unsigned.ipa**](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-iOS-unsigned.ipa) |
+
+**Linux quick start:**
+
+```sh
+curl -fLo netspeedlite https://github.com/git-ysf/NetSpeedLite/releases/latest/download/netspeedlite-linux-x86_64
+chmod +x netspeedlite
+./netspeedlite --tui        # or --waybar / --polybar / --once / --json
+```
+
+**macOS first launch:** the app is not notarized by Apple, so macOS may say it "can't be opened". Unzip it, move `NetSpeedLite.app` to `Applications` and try to open it once. Then open **System Settings > Privacy & Security** and click **Open Anyway** (on macOS 14 and earlier, right-clicking the app and choosing **Open** also works). Or run:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/NetSpeedLite.app
+```
+
+**Android:** allow installs from your browser or file manager when prompted, open NetSpeedLite once, and grant the notification permission so the speed can show in the status bar.
+
+### 🔐 Verify Your Download
+
+Every Windows release file is listed in [`SHA256SUMS.txt`](https://github.com/git-ysf/NetSpeedLite/releases/latest/download/SHA256SUMS.txt). To check one:
+
+```powershell
+# Windows (PowerShell)
+(Get-FileHash .\NetSpeedLite-x64.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+```sh
+# Linux, in the folder with the downloaded files
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
 ---
 
 ## ✨ Key Features & Architectural Highlights
@@ -170,7 +209,7 @@ NetSpeedLite requires no external SDKs or Visual Studio installations. It compil
 
 ### Quick Build (PowerShell):
 ```powershell
-# Compile all variants (x64, x86, AnyCpu):
+# Compile all variants (x64, x86, AnyCpu, ARM) plus the zip and SHA256SUMS.txt:
 powershell -ExecutionPolicy Bypass -File .\build_all.ps1
 
 # Or single quick build:
