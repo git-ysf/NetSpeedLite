@@ -144,14 +144,8 @@ final class NetworkSpeedMonitor: ObservableObject {
 
         for (name, current) in currentCounters {
             if let prev = lastCounters[name] {
-                let dIn: UInt64 = current.inBytes >= prev.inBytes
-                    ? UInt64(current.inBytes - prev.inBytes)
-                    : UInt64(UInt32.max - prev.inBytes) + UInt64(current.inBytes) + 1
-                let dOut: UInt64 = current.outBytes >= prev.outBytes
-                    ? UInt64(current.outBytes - prev.outBytes)
-                    : UInt64(UInt32.max - prev.outBytes) + UInt64(current.outBytes) + 1
-                deltaIn &+= dIn
-                deltaOut &+= dOut
+                deltaIn &+= NetworkSpeedMonitor.counterDelta(from: prev.inBytes, to: current.inBytes)
+                deltaOut &+= NetworkSpeedMonitor.counterDelta(from: prev.outBytes, to: current.outBytes)
             }
         }
 
@@ -223,7 +217,9 @@ final class NetworkSpeedMonitor: ObservableObject {
                sa.pointee.sa_family == UInt8(AF_LINK),
                let dataPtr = addr.ifa_data {
                 let name = String(cString: addr.ifa_name)
-                if name.hasPrefix("en") || name.hasPrefix("pdp_ip") || name.hasPrefix("utun") {
+                // Wi-Fi (en*) and cellular (pdp_ip*) only: VPN tunnels (utun*) carry
+                // bytes already counted on those, so adding them doubled the speed.
+                if name.hasPrefix("en") || name.hasPrefix("pdp_ip") {
                     let networkData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
                     counters[name] = (networkData.ifi_ibytes, networkData.ifi_obytes)
 
@@ -266,6 +262,20 @@ final class NetworkSpeedMonitor: ObservableObject {
         } else {
             return String(format: "%.2f GB/s", bytesPerSec / (1024.0 * 1024.0 * 1024.0))
         }
+    }
+
+    /// Bytes moved between two readings of a 32-bit counter. A smaller reading
+    /// after a large one is a wrap past 4 GiB; a smaller reading after a small
+    /// one means the interface was reset (for example cellular reconnecting), so
+    /// only the new count is used instead of a false 4 GiB spike.
+    static func counterDelta(from previous: UInt32, to current: UInt32) -> UInt64 {
+        if current >= previous {
+            return UInt64(current - previous)
+        }
+        if previous > UInt32.max / 2 {
+            return UInt64(UInt32.max - previous) + UInt64(current) + 1
+        }
+        return UInt64(current)
     }
 
     static func formatBytes(_ bytes: UInt64) -> String {

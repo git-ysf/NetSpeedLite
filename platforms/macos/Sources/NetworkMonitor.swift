@@ -7,8 +7,9 @@ struct NetworkSpeedSample {
 }
 
 final class NetworkMonitor {
-    private var lastInBytes: UInt64 = 0
-    private var lastOutBytes: UInt64 = 0
+    // Per-interface counters. if_data's byte counters are 32-bit and wrap every
+    // 4 GiB (about every 34 s at 1 Gbit/s), so deltas are taken per interface.
+    private var lastCounters: [String: (inBytes: UInt32, outBytes: UInt32)] = [:]
     private var lastTimestamp: UInt64 = 0
     private var isFirstSample = true
 
@@ -40,14 +41,13 @@ final class NetworkMonitor {
     }
 
     func sample() -> NetworkSpeedSample {
-        let (currentIn, currentOut, primaryName) = readInterfaceTotals()
+        let (currentCounters, primaryName) = readInterfaceCounters()
         activeInterfaceName = primaryName
 
         let now = mach_absolute_time()
 
         if isFirstSample {
-            lastInBytes = currentIn
-            lastOutBytes = currentOut
+            lastCounters = currentCounters
             lastTimestamp = now
             isFirstSample = false
             return NetworkSpeedSample(downloadBytesPerSec: 0, uploadBytesPerSec: 0)
@@ -60,8 +60,14 @@ final class NetworkMonitor {
             return NetworkSpeedSample(downloadBytesPerSec: 0, uploadBytesPerSec: 0)
         }
 
-        let deltaIn = currentIn >= lastInBytes ? (currentIn - lastInBytes) : 0
-        let deltaOut = currentOut >= lastOutBytes ? (currentOut - lastOutBytes) : 0
+        var deltaIn: UInt64 = 0
+        var deltaOut: UInt64 = 0
+        for (name, current) in currentCounters {
+            if let prev = lastCounters[name] {
+                deltaIn &+= NetworkMonitor.counterDelta(from: prev.inBytes, to: current.inBytes)
+                deltaOut &+= NetworkMonitor.counterDelta(from: prev.outBytes, to: current.outBytes)
+            }
+        }
 
         let downBps = Double(deltaIn) / elapsedSeconds
         let upBps = Double(deltaOut) / elapsedSeconds
@@ -72,8 +78,7 @@ final class NetworkMonitor {
         if downBps > peakDownloadBytesPerSec { peakDownloadBytesPerSec = downBps }
         if upBps > peakUploadBytesPerSec { peakUploadBytesPerSec = upBps }
 
-        lastInBytes = currentIn
-        lastOutBytes = currentOut
+        lastCounters = currentCounters
         lastTimestamp = now
 
         downloadHistory.removeFirst()
@@ -84,15 +89,28 @@ final class NetworkMonitor {
         return NetworkSpeedSample(downloadBytesPerSec: downBps, uploadBytesPerSec: upBps)
     }
 
-    private func readInterfaceTotals() -> (UInt64, UInt64, String) {
+    /// Bytes moved between two readings of a 32-bit counter. A smaller reading
+    /// after a large one is a wrap past 4 GiB; a smaller reading after a small
+    /// one means the interface was reset (e.g. reconnected), so only the new
+    /// count is used instead of a false 4 GiB spike.
+    static func counterDelta(from previous: UInt32, to current: UInt32) -> UInt64 {
+        if current >= previous {
+            return UInt64(current - previous)
+        }
+        if previous > UInt32.max / 2 {
+            return UInt64(UInt32.max - previous) + UInt64(current) + 1
+        }
+        return UInt64(current)
+    }
+
+    private func readInterfaceCounters() -> ([String: (inBytes: UInt32, outBytes: UInt32)], String) {
         var ifaddrPtr: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifaddrPtr) == 0, let firstAddr = ifaddrPtr else {
-            return (0, 0, "No Active Interface")
+            return ([:], "No Active Interface")
         }
         defer { freeifaddrs(ifaddrPtr) }
 
-        var totalIn: UInt64 = 0
-        var totalOut: UInt64 = 0
+        var counters: [String: (inBytes: UInt32, outBytes: UInt32)] = [:]
         var primaryName: String?
         var bestTraffic: UInt64 = 0
 
@@ -109,15 +127,11 @@ final class NetworkMonitor {
                sa.pointee.sa_family == UInt8(AF_LINK),
                let dataPtr = addr.ifa_data {
                 let name = String(cString: addr.ifa_name)
-                // Skip virtual/bridge/awdl interfaces to avoid double counting
-                if isPhysicalOrPrimaryInterface(name) {
+                if isCountedInterface(name) {
                     let networkData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
-                    let ibytes = UInt64(networkData.ifi_ibytes)
-                    let obytes = UInt64(networkData.ifi_obytes)
-                    totalIn &+= ibytes
-                    totalOut &+= obytes
+                    counters[name] = (networkData.ifi_ibytes, networkData.ifi_obytes)
 
-                    let combined = ibytes &+ obytes
+                    let combined = UInt64(networkData.ifi_ibytes) + UInt64(networkData.ifi_obytes)
                     if primaryName == nil || combined > bestTraffic {
                         bestTraffic = combined
                         primaryName = "\(name) · \(friendlyType(for: name))"
@@ -127,11 +141,14 @@ final class NetworkMonitor {
             ptr = addr.ifa_next
         }
 
-        return (totalIn, totalOut, primaryName ?? "No Active Interface")
+        return (counters, primaryName ?? "No Active Interface")
     }
 
-    private func isPhysicalOrPrimaryInterface(_ name: String) -> Bool {
-        return name.hasPrefix("en") || name.hasPrefix("utun") || name.hasPrefix("ppp")
+    /// Only Wi-Fi/Ethernet (en*) interfaces are counted. VPN tunnels (utun*) and
+    /// PPP links carry bytes that are already counted on the en* interface
+    /// underneath, so adding them doubled the shown speed.
+    private func isCountedInterface(_ name: String) -> Bool {
+        return name.hasPrefix("en")
     }
 
     private func friendlyType(for name: String) -> String {
