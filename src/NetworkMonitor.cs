@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.NetworkInformation;
+using System.Text;
 
 namespace NetSpeedLite
 {
@@ -20,6 +22,7 @@ namespace NetSpeedLite
         private long _lastOutBytes = 0;
         private long _lastTimestamp = 0;
         private bool _isFirstSample = true;
+        private string _interfaceSignature = "";
         private int _sampleCount = 0;
 
         public long SessionDownloadBytes { get; private set; }
@@ -53,7 +56,7 @@ namespace NetSpeedLite
             lock (_cachedInterfaces)
             {
                 _cachedInterfaces.Clear();
-                string primaryName = null;
+                List<NetworkInterface> upInterfaces = new List<NetworkInterface>();
                 try
                 {
                     NetworkInterface[] all = NetworkInterface.GetAllNetworkInterfaces();
@@ -63,18 +66,66 @@ namespace NetSpeedLite
                             ni.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                             ni.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                         {
-                            _cachedInterfaces.Add(ni);
-                            if (primaryName == null)
-                            {
-                                primaryName = ni.Name + " · " + ni.Description;
-                            }
+                            upInterfaces.Add(ni);
                         }
                     }
                 }
                 catch {}
-                ActiveAdapterName = primaryName ?? "No Active Adapter";
-                _isFirstSample = true; // Calibrate next sample to prevent false spike on adapter change
+
+                // Count only adapters that route to the internet (they have a default
+                // gateway). The same bytes otherwise show up twice: once on a VPN or
+                // WireGuard adapter and again on the Wi-Fi/Ethernet adapter carrying it,
+                // or on both a Hyper-V/WSL/Docker vEthernet switch and the physical NIC.
+                // If no adapter reports a gateway, fall back to every adapter that is up.
+                foreach (NetworkInterface ni in upInterfaces)
+                {
+                    if (HasGateway(ni))
+                    {
+                        _cachedInterfaces.Add(ni);
+                    }
+                }
+                if (_cachedInterfaces.Count == 0)
+                {
+                    _cachedInterfaces.AddRange(upInterfaces);
+                }
+
+                ActiveAdapterName = _cachedInterfaces.Count > 0
+                    ? _cachedInterfaces[0].Name + " · " + _cachedInterfaces[0].Description
+                    : "No Active Adapter";
+
+                // Recalibrate only when the set of counted adapters changed. The routine
+                // 30-second refresh used to recalibrate every time, which showed
+                // 0.0 KB/s for one tick and dropped that second from the session totals.
+                StringBuilder signature = new StringBuilder();
+                foreach (NetworkInterface ni in _cachedInterfaces)
+                {
+                    signature.Append(ni.Id).Append('|');
+                }
+                string newSignature = signature.ToString();
+                if (newSignature != _interfaceSignature)
+                {
+                    _interfaceSignature = newSignature;
+                    _isFirstSample = true; // Prevent a false spike when adapters change
+                }
             }
+        }
+
+        private static bool HasGateway(NetworkInterface ni)
+        {
+            try
+            {
+                foreach (GatewayIPAddressInformation gw in ni.GetIPProperties().GatewayAddresses)
+                {
+                    if (gw != null && gw.Address != null &&
+                        !gw.Address.Equals(System.Net.IPAddress.Any) &&
+                        !gw.Address.Equals(System.Net.IPAddress.IPv6Any))
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch {}
+            return false;
         }
 
         public NetworkSpeedSample GetCurrentSpeed()
@@ -89,9 +140,15 @@ namespace NetSpeedLite
 
             long currentIn = 0;
             long currentOut = 0;
+            bool recalibrate;
 
             lock (_cachedInterfaces)
             {
+                // Read and clear the flag together with the counters, so an adapter
+                // change on another thread cannot pair new counters with old totals.
+                recalibrate = _isFirstSample;
+                _isFirstSample = false;
+
                 for (int i = 0; i < _cachedInterfaces.Count; i++)
                 {
                     try
@@ -106,12 +163,11 @@ namespace NetSpeedLite
 
             long currentTimestamp = Stopwatch.GetTimestamp();
 
-            if (_isFirstSample)
+            if (recalibrate)
             {
                 _lastInBytes = currentIn;
                 _lastOutBytes = currentOut;
                 _lastTimestamp = currentTimestamp;
-                _isFirstSample = false;
 
                 return new NetworkSpeedSample
                 {
@@ -158,37 +214,42 @@ namespace NetSpeedLite
             };
         }
 
+        // Every speed string is at most "999.9 XB/s" wide: a unit rolls over to the
+        // next one before its number reaches 1000, so the taskbar text never grows
+        // past the width measured in MainForm.UpdateDpiMetrics.
+        private static readonly string[] ByteUnits = { "KB/s", "MB/s", "GB/s", "TB/s" };
+        private static readonly string[] BitUnits = { "Kbps", "Mbps", "Gbps", "Tbps" };
+
         public static string FormatSpeed(double bytesPerSec, bool useBits)
         {
-            if (useBits)
+            if (double.IsNaN(bytesPerSec) || double.IsInfinity(bytesPerSec) || bytesPerSec < 0)
             {
-                double bitsPerSec = bytesPerSec * 8.0;
-                if (bitsPerSec < 1000.0 * 1000.0)
-                {
-                    return string.Format("{0:0.0} Kbps", bitsPerSec / 1000.0);
-                }
-                else if (bitsPerSec < 1000.0 * 1000.0 * 1000.0)
-                {
-                    return string.Format("{0:0.00} Mbps", bitsPerSec / (1000.0 * 1000.0));
-                }
-                else
-                {
-                    return string.Format("{0:0.00} Gbps", bitsPerSec / (1000.0 * 1000.0 * 1000.0));
-                }
+                bytesPerSec = 0;
             }
 
-            if (bytesPerSec < 1024.0 * 1024.0)
+            string[] units = useBits ? BitUnits : ByteUnits;
+            double step = useBits ? 1000.0 : 1024.0;
+            double value = useBits ? (bytesPerSec * 8.0) / 1000.0 : bytesPerSec / 1024.0;
+
+            int unit = 0;
+            while (value >= 999.95 && unit < units.Length - 1)
             {
-                return string.Format("{0:0.0} KB/s", bytesPerSec / 1024.0);
+                value /= step;
+                unit++;
             }
-            else if (bytesPerSec < 1024.0 * 1024.0 * 1024.0)
+
+            // Kilo units keep one decimal ("512.3 KB/s"). Larger units show two
+            // decimals below 100 ("24.85 MB/s") and one above ("512.3 MB/s").
+            string number;
+            if (unit == 0 || value >= 99.995)
             {
-                return string.Format("{0:0.00} MB/s", bytesPerSec / (1024.0 * 1024.0));
+                number = value.ToString("0.0", CultureInfo.CurrentCulture);
             }
             else
             {
-                return string.Format("{0:0.00} GB/s", bytesPerSec / (1024.0 * 1024.0 * 1024.0));
+                number = value.ToString("0.00", CultureInfo.CurrentCulture);
             }
+            return number + " " + units[unit];
         }
 
         public static string FormatSpeed(double bytesPerSec)

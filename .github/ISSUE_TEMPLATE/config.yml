@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/git-ysf/NetSpeedLite/blob/main/SECURITY.md
+    about: Please do not report security problems in a public issue. See the security policy instead.
+  - name: Questions and setup help
+    url: https://github.com/git-ysf/NetSpeedLite#-frequently-asked-questions-faq
+    about: Check the FAQ first, it covers starting with Windows, the macOS menu bar, Waybar, Polybar and Android.

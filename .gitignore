@@ -14,6 +14,7 @@ obj/
 *.class
 *.o
 platforms/*/build/
+platforms/linux/netspeedlite
 !resources/*.ico
 
 # OS files

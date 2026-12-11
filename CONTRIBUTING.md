@@ -12,7 +12,7 @@ NetSpeedLite has **zero external dependencies** and requires no heavy IDE or SDK
 
 ### Quick Build
 ```powershell
-# Compile all variants (x64, x86, AnyCpu):
+# Compile all variants (x64, x86, AnyCpu, ARM):
 .\build_all.ps1
 
 # Or single quick build:
@@ -33,4 +33,9 @@ NetSpeedLite has **zero external dependencies** and requires no heavy IDE or SDK
 
 1. Fork the repo and create your branch from `main`.
 2. Test your changes locally on Windows 11 and/or Windows 10.
+   - Run the unit tests: `csc /out:bin\FormatSpeedTests.exe tests\FormatSpeedTests.cs src\NetworkMonitor.cs` then `bin\FormatSpeedTests.exe`.
+   - Linux formatter tests: `gcc -std=c99 -Wall -Werror -o /tmp/format_rate_test tests/linux/format_rate_test.c -lm` then `/tmp/format_rate_test`.
+   - If you change a version number, run `bash scripts/check-versions.sh` so every platform stays in step.
 3. Submit a Pull Request with a clear explanation of your changes.
+
+Maintainers cutting a release: see [RELEASING.md](RELEASING.md).
