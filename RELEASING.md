@@ -12,6 +12,7 @@ checksums, NuGet package and winget manifests stay valid.
    - `platforms/ios/project.yml` (`MARKETING_VERSION`)
    - `platforms/android/AndroidManifest.xml` (`versionName`, and `versionCode` = major×10000 + minor×100 + patch)
    - `nuget/NetSpeedLite.nuspec`, the README download link and `winget/*.yaml` (`PackageVersion`, installer URLs)
+   - `docs/index.html` (`softwareVersion` in the structured data)
 3. Run `bash scripts/check-versions.sh`. It lists anything you missed.
 4. Move the `[Unreleased]` section of `CHANGELOG.md` under the new version heading.
 

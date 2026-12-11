@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetSpeedLite: Network Speed Monitor for the Windows 11 Taskbar</title>
+<meta name="description" content="Show live upload and download speed on your Windows 11/10 taskbar with a free 40 KB app. Also for macOS, Linux (Waybar, Polybar), Android and iOS.">
+<meta name="keywords" content="network speed monitor, internet speed taskbar, Windows 11 taskbar speed, net speed meter, TrafficMonitor alternative, NetSpeedMonitor alternative, macOS menu bar network speed, Waybar network speed, Polybar network module, Android status bar speed">
+<link rel="canonical" href="https://git-ysf.github.io/NetSpeedLite/">
+<meta name="theme-color" content="#0f1623">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NetSpeedLite">
+<meta property="og:title" content="NetSpeedLite: live network speed on your taskbar">
+<meta property="og:description" content="A free 40 KB network speed monitor for the Windows 11/10 taskbar, with macOS, Linux, Android and iOS editions.">
+<meta property="og:url" content="https://git-ysf.github.io/NetSpeedLite/">
+<meta property="og:image" content="https://raw.githubusercontent.com/git-ysf/NetSpeedLite/main/resources/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NetSpeedLite: live network speed on your taskbar">
+<meta name="twitter:description" content="A free 40 KB network speed monitor for the Windows 11/10 taskbar, with macOS, Linux, Android and iOS editions.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/git-ysf/NetSpeedLite/main/resources/social-preview.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "NetSpeedLite",
+  "description": "Featherlight network speed monitor that shows live upload and download speed on the Windows 11/10 taskbar, the macOS menu bar, Linux bars and the Android status bar.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows 10, Windows 11, macOS 12+, Linux, Android 8+, iOS 16+",
+  "url": "https://git-ysf.github.io/NetSpeedLite/",
+  "downloadUrl": "https://github.com/git-ysf/NetSpeedLite/releases/latest",
+  "softwareVersion": "1.2.0",
+  "fileSize": "40KB",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "image": "https://raw.githubusercontent.com/git-ysf/NetSpeedLite/main/resources/preview.png",
+  "codeRepository": "https://github.com/git-ysf/NetSpeedLite"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "How do I show live internet speed on the Windows 11 taskbar?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Download NetSpeedLite-x64.exe from the latest release and run it. The upload and download speed appears on the taskbar next to the system tray. No installation is needed."}},
+    {"@type": "Question", "name": "How do I show network speed in the macOS menu bar?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Download NetSpeedLite-macOS.zip, unzip it, move NetSpeedLite.app to Applications and open it. The speed appears in the menu bar; click it for a live graph, peaks and session totals."}},
+    {"@type": "Question", "name": "How do I add a network speed module to Waybar or Polybar?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Put the netspeedlite Linux binary on your PATH and add a custom module that runs netspeedlite --waybar (with return-type json) or netspeedlite --polybar (with tail = true)."}},
+    {"@type": "Question", "name": "Does NetSpeedLite collect telemetry?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No. NetSpeedLite makes no network requests of its own; it only reads the traffic counters of your network adapters."}},
+    {"@type": "Question", "name": "Is NetSpeedLite free?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. NetSpeedLite is free and open source under the MIT license, with no ads or paid version."}}
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0f1623; --bg2: #151e2e; --card: #1a2436; --line: #2a3650;
+    --text: #e6edf7; --muted: #94a3b8; --accent: #38bdf8; --accent2: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+    color: var(--text); font: 16px/1.6 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 56px 0 24px; text-align: center; }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 14px; }
+  h1 span { color: var(--accent); }
+  .lead { color: var(--muted); font-size: 19px; max-width: 760px; margin: 0 auto 26px; }
+  .facts { color: var(--accent); font-weight: 600; letter-spacing: .02em; margin-bottom: 26px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn {
+    display: inline-block; padding: 12px 20px; border-radius: 10px; text-decoration: none;
+    font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--card);
+  }
+  .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn:hover { border-color: var(--accent); }
+  .hero-img { display: block; width: 100%; max-width: 880px; height: auto; margin: 40px auto 0; border-radius: 14px; }
+  section { padding: 40px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 20px; }
+  h3 { font-size: 18px; margin: 0 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card p { margin: 0; color: var(--muted); }
+  .card a.dl { display: inline-block; margin-top: 12px; font-weight: 600; }
+  code, pre { font-family: "Cascadia Code", Consolas, "SF Mono", Menlo, monospace; font-size: 14px; }
+  pre { background: #0b111b; border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow-x: auto; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  footer { padding: 30px 0 50px; color: var(--muted); text-align: center; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Live network speed on your <span>Windows taskbar</span></h1>
+  <p class="lead">NetSpeedLite shows your real-time upload and download speed right next to the system tray on Windows 11 and 10. It is free, open source and tiny, with editions for macOS, Linux, Android and iOS.</p>
+  <div class="facts">~40 KB &nbsp;·&nbsp; ~5 MB RAM &nbsp;·&nbsp; no installer &nbsp;·&nbsp; no ads &nbsp;·&nbsp; no telemetry</div>
+  <div class="buttons">
+    <a class="btn primary" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-x64.exe">Download for Windows (x64)</a>
+    <a class="btn" href="#download">Other platforms</a>
+    <a class="btn" href="https://github.com/git-ysf/NetSpeedLite">View on GitHub</a>
+  </div>
+  <img class="hero-img" src="https://raw.githubusercontent.com/git-ysf/NetSpeedLite/main/resources/preview.png"
+       alt="NetSpeedLite on a dark and a light Windows taskbar, with the hover card showing the network adapter, live and peak speeds and a speed graph"
+       width="880" height="380">
+</header>
+
+<section id="features">
+  <h2>Why NetSpeedLite</h2>
+  <div class="grid">
+    <div class="card"><h3>Stays visible</h3><p>Docks beside the tray on Windows 11 and 10 and stays there when you maximize a window.</p></div>
+    <div class="card"><h3>Featherlight</h3><p>A single ~40 KB file that samples once a second and uses about 5 MB of memory.</p></div>
+    <div class="card"><h3>Hover for details</h3><p>See your adapter, live and peak speeds, data used this session and a 16-second graph.</p></div>
+    <div class="card"><h3>10 themes</h3><p>Glass pill or plain text, bytes or bits, and themes that match dark and light taskbars.</p></div>
+    <div class="card"><h3>Private</h3><p>Makes no network requests of its own. It only reads your adapters' traffic counters.</p></div>
+    <div class="card"><h3>Open source</h3><p>MIT licensed, built by GitHub Actions, with SHA-256 checksums for downloads.</p></div>
+  </div>
+</section>
+
+<section id="download">
+  <h2>Download</h2>
+  <div class="grid">
+    <div class="card"><h3>Windows 11 / 10</h3><p>x64 for most PCs, AnyCpu for ARM64 Copilot+ PCs, x86 for 32-bit.</p>
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-x64.exe">x64</a> ·
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-AnyCpu.exe">AnyCpu / ARM64</a> ·
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-x86.exe">x86</a></div>
+    <div class="card"><h3>macOS 12+</h3><p>Universal menu bar app for Apple Silicon and Intel Macs.</p>
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-macOS.zip">NetSpeedLite-macOS.zip</a></div>
+    <div class="card"><h3>Linux</h3><p>One binary with Waybar, Polybar, terminal (TUI) and JSON output.</p>
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/netspeedlite-linux-x86_64">netspeedlite-linux-x86_64</a></div>
+    <div class="card"><h3>Android 8+</h3><p>Speed in the status bar and notification shade.</p>
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-Android.apk">NetSpeedLite-Android.apk</a></div>
+    <div class="card"><h3>iOS / iPadOS 16+</h3><p>App and widgets; unsigned, for sideloading or building from source.</p>
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases/latest/download/NetSpeedLite-iOS-unsigned.ipa">NetSpeedLite-iOS-unsigned.ipa</a></div>
+    <div class="card"><h3>All releases</h3><p>Every version, checksums and the changelog.</p>
+      <a class="dl" href="https://github.com/git-ysf/NetSpeedLite/releases">GitHub Releases</a></div>
+  </div>
+</section>
+
+<section id="linux">
+  <h2>Waybar and Polybar module</h2>
+  <p>Put <code>netspeedlite</code> on your <code>PATH</code>, then add this to your Waybar config:</p>
+<pre>"custom/netspeedlite": {
+  "exec": "netspeedlite --waybar --interval 1000",
+  "return-type": "json",
+  "restart-interval": 5
+}</pre>
+  <p>For Polybar, use <code>exec = netspeedlite --polybar</code> with <code>tail = true</code>. Run <code>netspeedlite --tui</code> for a full-screen terminal monitor.</p>
+</section>
+
+<section id="faq">
+  <h2>Questions</h2>
+  <details><summary>How do I show live internet speed on the Windows 11 taskbar?</summary>
+    <p>Download NetSpeedLite-x64.exe and run it. The speed appears next to the system tray right away. To start it with Windows, right-click the numbers and tick <b>Start with Windows</b>.</p></details>
+  <details><summary>Is it an alternative to TrafficMonitor or NetSpeedMonitor?</summary>
+    <p>Yes. NetSpeedLite does the same core job, showing upload and download speed on the taskbar, as a single small file with no installer or extra libraries.</p></details>
+  <details><summary>How do I show network speed in the macOS menu bar?</summary>
+    <p>Unzip NetSpeedLite-macOS.zip, move the app to Applications and open it. The app is not notarized, so the first time open System Settings &gt; Privacy &amp; Security and click Open Anyway.</p></details>
+  <details><summary>Does it collect any data?</summary>
+    <p>No. There is no telemetry, no update check and no network request of its own.</p></details>
+  <details><summary>Windows SmartScreen warns about the download. Is it safe?</summary>
+    <p>SmartScreen warns about new apps that are not code-signed. The source code is public, releases are built by GitHub Actions, and you can check each file against SHA256SUMS.txt in the release.</p></details>
+</section>
+
+<footer>
+  NetSpeedLite is free software under the <a href="https://github.com/git-ysf/NetSpeedLite/blob/main/LICENSE">MIT license</a>.
+  <a href="https://github.com/git-ysf/NetSpeedLite">Source code</a> ·
+  <a href="https://github.com/git-ysf/NetSpeedLite/issues">Report a problem</a> ·
+  <a href="https://github.com/git-ysf/NetSpeedLite/blob/main/CHANGELOG.md">Changelog</a>
+</footer>
+
+</div>
+</body>
+</html>

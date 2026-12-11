@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://git-ysf.github.io/NetSpeedLite/sitemap.xml
