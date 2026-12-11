@@ -261,12 +261,18 @@ namespace NetSpeedLite
                 if (_font != null) _font.Dispose();
                 _font = new Font("Segoe UI Semibold", 8.25f, FontStyle.Regular, GraphicsUnit.Point);
 
-                SizeF maxSpeedTypo = g.MeasureString("999.9 MB/s", _font, PointF.Empty, StringFormat.GenericTypographic);
+                // Widest strings NetworkMonitor.FormatSpeed can return, in either unit mode
+                float maxSpeedWidth = 0f;
+                foreach (string sample in new[] { "999.9 KB/s", "99.99 MB/s", "999.9 MB/s", "999.9 Mbps", "99.99 Gbps" })
+                {
+                    SizeF size = g.MeasureString(sample, _font, PointF.Empty, StringFormat.GenericTypographic);
+                    if (size.Width > maxSpeedWidth) maxSpeedWidth = size.Width;
+                }
                 _lineHeight = _font.GetHeight(g);
 
                 float padX = 8.0f * _dpiScale;
                 float arrowCol = 10.0f * _dpiScale;
-                float textWidth = Math.Max(maxSpeedTypo.Width + 3.0f * _dpiScale, 58.0f * _dpiScale);
+                float textWidth = Math.Max(maxSpeedWidth + 3.0f * _dpiScale, 58.0f * _dpiScale);
 
                 _textRightX = padX + arrowCol + textWidth;
                 _sparkX = _textRightX + 7.0f * _dpiScale;
@@ -632,7 +638,9 @@ namespace NetSpeedLite
                 if (_flyout != null && _flyout.Visible) _flyout.Hide();
             };
 
-            ToolStripMenuItem titleItem = new ToolStripMenuItem("NetSpeedLite v1.2.0") { Enabled = false };
+            Version ver = typeof(MainForm).Assembly.GetName().Version;
+            string title = string.Format("NetSpeedLite v{0}.{1}.{2}", ver.Major, ver.Minor, ver.Build);
+            ToolStripMenuItem titleItem = new ToolStripMenuItem(title) { Enabled = false };
             titleItem.Font = new Font("Segoe UI", 9.0f, FontStyle.Bold);
 
             _glassPillItem = new ToolStripMenuItem("Glass Pill", null, (s, e) => ToggleGlassPill());
