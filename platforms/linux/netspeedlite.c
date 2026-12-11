@@ -109,6 +109,7 @@ typedef struct {
     int      interval_ms;
     bool     sparkline;
     bool     color;
+    bool     all_ifaces;
     char     iface_filter[IFACE_NAME_LEN];
 } Config;
 
@@ -150,7 +151,48 @@ static bool is_virtual_ignored(const char *name) {
     return strcmp(name, "lo") == 0;
 }
 
-static bool read_proc_net_dev(NetSnapshot *snap, const char *iface_filter) {
+/*
+ * A physical NIC (Ethernet, Wi-Fi, USB tethering, virtio in a VM) has a
+ * /sys/class/net/<name>/device link. Virtual ones (docker0, veth*, br-*,
+ * virbr*, tun and wg VPNs, ifb* mirrors) do not, and they re-count bytes that
+ * already crossed a physical NIC.
+ */
+static bool is_physical_iface(const char *name) {
+    char path[96];
+    snprintf(path, sizeof(path), "/sys/class/net/%s/device", name);
+    return access(path, F_OK) == 0;
+}
+
+/* Keep only physical interfaces when there are any; otherwise keep all. */
+static void drop_virtual_ifaces(NetSnapshot *snap) {
+    bool physical[MAX_IFACES];
+    size_t n_physical = 0;
+    for (size_t i = 0; i < snap->count; i++) {
+        physical[i] = is_physical_iface(snap->ifaces[i].name);
+        if (physical[i]) {
+            n_physical++;
+        }
+    }
+    if (n_physical == 0 || n_physical == snap->count) {
+        return;
+    }
+
+    size_t kept = 0;
+    snap->total_rx = 0;
+    snap->total_tx = 0;
+    for (size_t i = 0; i < snap->count; i++) {
+        if (!physical[i]) {
+            continue;
+        }
+        snap->ifaces[kept] = snap->ifaces[i];
+        snap->total_rx += snap->ifaces[kept].rx_bytes;
+        snap->total_tx += snap->ifaces[kept].tx_bytes;
+        kept++;
+    }
+    snap->count = kept;
+}
+
+static bool read_proc_net_dev(NetSnapshot *snap, const char *iface_filter, bool all_ifaces) {
     FILE *fp = fopen(PROC_NET_DEV, "r");
     if (!fp) {
         return false;
@@ -212,7 +254,7 @@ static bool read_proc_net_dev(NetSnapshot *snap, const char *iface_filter) {
 
         if (snap->count < MAX_IFACES) {
             IfaceSample *s = &snap->ifaces[snap->count++];
-            snprintf(s->name, sizeof(s->name), "%s", name);
+            snprintf(s->name, sizeof(s->name), "%.*s", (int)(sizeof(s->name) - 1), name);
             s->rx_bytes = rx_bytes;
             s->tx_bytes = tx_bytes;
         }
@@ -221,6 +263,10 @@ static bool read_proc_net_dev(NetSnapshot *snap, const char *iface_filter) {
     }
 
     fclose(fp);
+
+    if (iface_filter[0] == '\0' && !all_ifaces) {
+        drop_virtual_ifaces(snap);
+    }
     return true;
 }
 
@@ -234,34 +280,45 @@ static const IfaceSample *find_iface(const NetSnapshot *snap, const char *name) 
 }
 
 static void format_rate(double bytes_per_sec, UnitMode unit, char *buf, size_t len) {
-    if (bytes_per_sec < 0.0) {
-        bytes_per_sec = 0.0;
+    /* Each unit rolls over before its number reaches 1000, so the text never
+     * grows past "999.99 XB/s" (e.g. 0.98 MB/s, not 1023.99 KB/s) and the
+     * TUI columns and bar width stay steady. */
+    static const char *const byte_units[] = { "KB/s", "MB/s", "GB/s", "TB/s" };
+    static const char *const bit_units[] = { "Kbps", "Mbps", "Gbps", "Tbps" };
+    const size_t unit_count = sizeof(byte_units) / sizeof(byte_units[0]);
+
+    if (!(bytes_per_sec > 0.0)) {
+        bytes_per_sec = 0.0; /* also catches NaN */
     }
 
+    const char *const *units;
+    double step;
+    double value;
     if (unit == UNIT_BITS) {
         double bits = bytes_per_sec * 8.0;
         if (bits < 1000.0) {
             snprintf(buf, len, "%6.0f bps", bits);
-        } else if (bits < 1000.0 * 1000.0) {
-            snprintf(buf, len, "%6.2f Kbps", bits / 1000.0);
-        } else if (bits < 1000.0 * 1000.0 * 1000.0) {
-            snprintf(buf, len, "%6.2f Mbps", bits / (1000.0 * 1000.0));
-        } else {
-            snprintf(buf, len, "%6.2f Gbps", bits / (1000.0 * 1000.0 * 1000.0));
+            return;
         }
-        return;
+        units = bit_units;
+        step = 1000.0;
+        value = bits / 1000.0;
+    } else {
+        if (bytes_per_sec < 1024.0) {
+            snprintf(buf, len, "%6.0f B/s", bytes_per_sec);
+            return;
+        }
+        units = byte_units;
+        step = 1024.0;
+        value = bytes_per_sec / 1024.0;
     }
 
-    /* Binary/SI-friendly byte units matching NetSpeedLite Windows display */
-    if (bytes_per_sec < 1024.0) {
-        snprintf(buf, len, "%6.0f B/s", bytes_per_sec);
-    } else if (bytes_per_sec < 1024.0 * 1024.0) {
-        snprintf(buf, len, "%6.2f KB/s", bytes_per_sec / 1024.0);
-    } else if (bytes_per_sec < 1024.0 * 1024.0 * 1024.0) {
-        snprintf(buf, len, "%6.2f MB/s", bytes_per_sec / (1024.0 * 1024.0));
-    } else {
-        snprintf(buf, len, "%6.2f GB/s", bytes_per_sec / (1024.0 * 1024.0 * 1024.0));
+    size_t u = 0;
+    while (value >= 999.995 && u + 1 < unit_count) {
+        value /= step;
+        u++;
     }
+    snprintf(buf, len, "%6.2f %s", value, units[u]);
 }
 
 static void format_rate_compact(double bytes_per_sec, UnitMode unit, char *buf, size_t len) {
@@ -383,7 +440,8 @@ static void print_usage(const char *prog) {
         "  --once              Print a single human-readable snapshot and exit\n"
         "  --json              Print a single JSON snapshot and exit\n\n"
         "Options:\n"
-        "  -i, --iface <name>  Monitor specific interface (default: all non-lo)\n"
+        "  -i, --iface <name>  Monitor specific interface (default: physical ones)\n"
+        "  -a, --all-ifaces    Also count virtual interfaces (docker0, veth*, wg0...)\n"
         "  -t, --interval <ms> Sampling interval in ms (%d-%d, default: %d)\n"
         "  -u, --unit <mode>   Unit display: bytes (default) or bits\n"
         "  --theme <name>      Theme: dark, light, nord, dracula, catppuccin, mono\n"
@@ -413,6 +471,7 @@ static bool parse_args(int argc, char **argv, Config *cfg) {
     cfg->interval_ms = DEFAULT_MS;
     cfg->sparkline = true;
     cfg->color = true;
+    cfg->all_ifaces = false;
     cfg->iface_filter[0] = '\0';
 
     for (int i = 1; i < argc; i++) {
@@ -431,12 +490,19 @@ static bool parse_args(int argc, char **argv, Config *cfg) {
             cfg->sparkline = false;
         } else if (strcmp(arg, "--no-color") == 0) {
             cfg->color = false;
+        } else if (strcmp(arg, "-a") == 0 || strcmp(arg, "--all-ifaces") == 0) {
+            cfg->all_ifaces = true;
         } else if (strcmp(arg, "-i") == 0 || strcmp(arg, "--iface") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "Error: %s requires an interface name\n", arg);
                 return false;
             }
-            snprintf(cfg->iface_filter, sizeof(cfg->iface_filter), "%s", argv[++i]);
+            const char *iface = argv[++i];
+            if (strlen(iface) >= sizeof(cfg->iface_filter)) {
+                fprintf(stderr, "Error: interface name too long: %s\n", iface);
+                return false;
+            }
+            snprintf(cfg->iface_filter, sizeof(cfg->iface_filter), "%s", iface);
         } else if (strcmp(arg, "-t") == 0 || strcmp(arg, "--interval") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "Error: %s requires milliseconds\n", arg);
@@ -679,9 +745,14 @@ int main(int argc, char **argv) {
     setup_signals();
 
     NetSnapshot prev, cur;
-    if (!read_proc_net_dev(&prev, cfg.iface_filter)) {
+    if (!read_proc_net_dev(&prev, cfg.iface_filter, cfg.all_ifaces)) {
         fprintf(stderr, "Error: failed to read %s: %s\n", PROC_NET_DEV, strerror(errno));
         return 1;
+    }
+    if (cfg.iface_filter[0] != '\0' && prev.count == 0) {
+        /* Keep running (it may appear later, e.g. USB tethering), but say so. */
+        fprintf(stderr, "Warning: interface '%s' not found in %s; showing 0 until it appears\n",
+                cfg.iface_filter, PROC_NET_DEV);
     }
 
     if (cfg.mode == MODE_TUI) {
@@ -707,7 +778,7 @@ int main(int argc, char **argv) {
             break;
         }
 
-        if (!read_proc_net_dev(&cur, cfg.iface_filter)) {
+        if (!read_proc_net_dev(&cur, cfg.iface_filter, cfg.all_ifaces)) {
             break;
         }
 
@@ -776,6 +847,13 @@ int main(int argc, char **argv) {
                 render_once(&cfg, rx_bps, tx_bps, sess_rx, sess_tx);
                 g_running = 0;
                 break;
+        }
+
+        /* Stop when stdout is gone (e.g. Waybar or Polybar restarted and closed
+         * the pipe); SIGPIPE is ignored, so without this the process would keep
+         * running in the background forever. */
+        if (ferror(stdout)) {
+            g_running = 0;
         }
 
         prev = cur;

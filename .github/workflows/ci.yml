@@ -81,6 +81,11 @@ jobs:
         run: |
           make -C platforms/linux CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -Wpedantic"
 
+      - name: Run Formatter Tests
+        run: |
+          gcc -std=c99 -Wall -Werror -o /tmp/format_rate_test tests/linux/format_rate_test.c -lm
+          /tmp/format_rate_test
+
       - name: Verify CLI Modes
         run: |
           ./platforms/linux/netspeedlite --once
