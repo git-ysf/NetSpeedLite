@@ -144,14 +144,8 @@ final class NetworkSpeedMonitor: ObservableObject {
 
         for (name, current) in currentCounters {
             if let prev = lastCounters[name] {
-                let dIn: UInt64 = current.inBytes >= prev.inBytes
-                    ? UInt64(current.inBytes - prev.inBytes)
-                    : UInt64(UInt32.max - prev.inBytes) + UInt64(current.inBytes) + 1
-                let dOut: UInt64 = current.outBytes >= prev.outBytes
-                    ? UInt64(current.outBytes - prev.outBytes)
-                    : UInt64(UInt32.max - prev.outBytes) + UInt64(current.outBytes) + 1
-                deltaIn &+= dIn
-                deltaOut &+= dOut
+                deltaIn &+= NetworkSpeedMonitor.counterDelta(from: prev.inBytes, to: current.inBytes)
+                deltaOut &+= NetworkSpeedMonitor.counterDelta(from: prev.outBytes, to: current.outBytes)
             }
         }
 
@@ -223,7 +217,9 @@ final class NetworkSpeedMonitor: ObservableObject {
                sa.pointee.sa_family == UInt8(AF_LINK),
                let dataPtr = addr.ifa_data {
                 let name = String(cString: addr.ifa_name)
-                if name.hasPrefix("en") || name.hasPrefix("pdp_ip") || name.hasPrefix("utun") {
+                // Wi-Fi (en*) and cellular (pdp_ip*) only: VPN tunnels (utun*) carry
+                // bytes already counted on those, so adding them doubled the speed.
+                if name.hasPrefix("en") || name.hasPrefix("pdp_ip") {
                     let networkData = dataPtr.assumingMemoryBound(to: if_data.self).pointee
                     counters[name] = (networkData.ifi_ibytes, networkData.ifi_obytes)
 
@@ -250,22 +246,39 @@ final class NetworkSpeedMonitor: ObservableObject {
     static func formatSpeed(_ bytesPerSec: Double, useBits: Bool) -> String {
         if useBits {
             let bits = bytesPerSec * 8.0
-            if bits < 1_000_000.0 {
+            // Move to the next unit before rounding would print "1000.0 Kbps"
+            // or "1000.00 Mbps".
+            if bits < 999_950.0 {
                 return String(format: "%.1f Kbps", bits / 1_000.0)
-            } else if bits < 1_000_000_000.0 {
+            } else if bits < 999_995_000.0 {
                 return String(format: "%.2f Mbps", bits / 1_000_000.0)
             } else {
                 return String(format: "%.2f Gbps", bits / 1_000_000_000.0)
             }
         }
 
-        if bytesPerSec < 1024.0 * 1024.0 {
+        // Same for bytes: never "1024.0 KB/s" or "1024.00 MB/s".
+        if bytesPerSec < 1023.95 * 1024.0 {
             return String(format: "%.1f KB/s", bytesPerSec / 1024.0)
-        } else if bytesPerSec < 1024.0 * 1024.0 * 1024.0 {
+        } else if bytesPerSec < 1023.995 * 1024.0 * 1024.0 {
             return String(format: "%.2f MB/s", bytesPerSec / (1024.0 * 1024.0))
         } else {
             return String(format: "%.2f GB/s", bytesPerSec / (1024.0 * 1024.0 * 1024.0))
         }
+    }
+
+    /// Bytes moved between two readings of a 32-bit counter. A smaller reading
+    /// after a large one is a wrap past 4 GiB; a smaller reading after a small
+    /// one means the interface was reset (for example cellular reconnecting), so
+    /// only the new count is used instead of a false 4 GiB spike.
+    static func counterDelta(from previous: UInt32, to current: UInt32) -> UInt64 {
+        if current >= previous {
+            return UInt64(current - previous)
+        }
+        if previous > UInt32.max / 2 {
+            return UInt64(UInt32.max - previous) + UInt64(current) + 1
+        }
+        return UInt64(current)
     }
 
     static func formatBytes(_ bytes: UInt64) -> String {

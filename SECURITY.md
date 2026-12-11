@@ -2,9 +2,12 @@
 
 ## Supported Versions
 
+Security fixes go into the latest release. Please update to it before reporting.
+
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
+| 1.2.x   | :white_check_mark: |
+| < 1.2   | :x:                |
 
 ## Reporting a Vulnerability
 

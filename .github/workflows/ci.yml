@@ -6,6 +6,14 @@ on:
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -16,10 +24,26 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Compile All Architectures (x64, x86, AnyCpu)
+      - name: Verify build.bat Still Compiles
+        shell: cmd
+        run: |
+          call build.bat
+          if errorlevel 1 exit /b 1
+
+      - name: Compile All Architectures (x64, x86, AnyCpu, ARM)
         shell: powershell
         run: |
           powershell -ExecutionPolicy Bypass -File .\build_all.ps1
+
+      - name: Run Unit Tests
+        shell: powershell
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /out:bin\FormatSpeedTests.exe tests\FormatSpeedTests.cs src\NetworkMonitor.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\bin\FormatSpeedTests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Remove-Item bin\FormatSpeedTests.exe
 
       - name: Verify Executables Exist
         shell: powershell
@@ -28,7 +52,9 @@ jobs:
             "bin\NetSpeedLite-x64.exe",
             "bin\NetSpeedLite-x86.exe",
             "bin\NetSpeedLite-AnyCpu.exe",
-            "bin\NetSpeedLite.exe"
+            "bin\NetSpeedLite-arm.exe",
+            "bin\NetSpeedLite.exe",
+            "bin\SHA256SUMS.txt"
           )
           foreach ($file in $expected) {
             if (!(Test-Path $file)) {
@@ -39,10 +65,10 @@ jobs:
             Write-Host "[OK] $file ($($item.Length) bytes)"
           }
 
-      - name: Generate Checksums
+      - name: Show Checksums
         shell: powershell
         run: |
-          Get-FileHash bin\*.exe -Algorithm SHA256 | Format-Table -AutoSize
+          Get-Content bin\SHA256SUMS.txt
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
@@ -59,12 +85,22 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Check Versions Match Across Platforms
+        run: bash scripts/check-versions.sh
+
       - name: Compile Linux Binary
         run: |
           make -C platforms/linux CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror -Wpedantic"
 
+      - name: Run Formatter Tests
+        run: |
+          gcc -std=c99 -Wall -Werror -o /tmp/format_rate_test tests/linux/format_rate_test.c -lm
+          /tmp/format_rate_test
+
       - name: Verify CLI Modes
         run: |
+          ./platforms/linux/netspeedlite --version
+          ./platforms/linux/netspeedlite --version | grep -q "$(sed -nE 's/.*AssemblyVersion\("([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' src/Properties/AssemblyInfo.cs)"
           ./platforms/linux/netspeedlite --once
           ./platforms/linux/netspeedlite --json
           waybar_out=$(timeout 3 ./platforms/linux/netspeedlite --waybar || true)
@@ -140,6 +176,11 @@ jobs:
           java-version: '17'
 
       - name: Build & Sign Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
@@ -186,25 +227,40 @@ jobs:
           (cd "$BUILD_DIR/dex" && zip -qj ../obj/unaligned.apk classes.dex)
           "$BUILD_TOOLS/zipalign" -f -p 4 "$BUILD_DIR/obj/unaligned.apk" "$BUILD_DIR/obj/aligned.apk"
 
+          # Release signing: when the ANDROID_KEYSTORE_BASE64 secret is set, every
+          # build is signed with the same key, so new APKs install over old ones.
+          # Without it (forks, pull requests) a throwaway key is generated, and
+          # those APKs cannot upgrade an installed release.
           KEYSTORE="$BUILD_DIR/netspeedlite.keystore"
-          if [ ! -f "$KEYSTORE" ]; then
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+            KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS:-netspeedlite}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; signing with a throwaway key."
+            KS_PASS="netspeedlite123"
+            KEY_ALIAS="netspeedlite"
+            KEY_PASS="netspeedlite123"
+            rm -f "$KEYSTORE"
             keytool -genkeypair \
               -v \
               -keystore "$KEYSTORE" \
-              -alias netspeedlite \
+              -alias "$KEY_ALIAS" \
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
-              -storepass netspeedlite123 \
-              -keypass netspeedlite123 \
+              -storepass "$KS_PASS" \
+              -keypass "$KEY_PASS" \
               -dname "CN=NetSpeedLite, OU=Mobile, O=NetSpeedLite, L=Local, S=NA, C=US"
           fi
+          export KS_PASS KEY_PASS
 
           "$BUILD_TOOLS/apksigner" sign \
             --ks "$KEYSTORE" \
-            --ks-key-alias netspeedlite \
-            --ks-pass pass:netspeedlite123 \
-            --key-pass pass:netspeedlite123 \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS \
+            --key-pass env:KEY_PASS \
             --out "$BUILD_DIR/NetSpeedLite-Android.apk" \
             "$BUILD_DIR/obj/aligned.apk"
 

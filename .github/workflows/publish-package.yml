@@ -1,11 +1,20 @@
 name: Publish GitHub Package
 
+# Publishes only for release tags (or a manual run). Pushing every commit on
+# main re-uploaded the same version, which -SkipDuplicate then ignored, and
+# a version bump on main was published before its release existed.
 on:
   push:
-    branches: [ main ]
     tags:
       - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-package
+  cancel-in-progress: false
 
 jobs:
   publish:
