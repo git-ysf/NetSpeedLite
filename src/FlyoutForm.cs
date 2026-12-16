@@ -318,6 +318,8 @@ namespace NetSpeedLite
                 downPen.LineJoin = LineJoin.Round;
                 upPen.LineJoin = LineJoin.Round;
 
+                GraphicsState state = g.Save();
+                g.SetClip(boxRect);
                 fillPath.AddCurve(dnPts, 0, len - 1, 0.3f);
                 fillPath.AddLine(ix + iw, bottomY, ix, bottomY);
                 fillPath.CloseFigure();
@@ -325,6 +327,7 @@ namespace NetSpeedLite
                 g.FillPath(areaBrush, fillPath);
                 g.DrawCurve(upPen, upPts, 0, len - 1, 0.3f);
                 g.DrawCurve(downPen, dnPts, 0, len - 1, 0.3f);
+                g.Restore(state);
             }
         }
 

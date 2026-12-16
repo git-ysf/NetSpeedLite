@@ -86,6 +86,7 @@ namespace NetSpeedLite
         private Bitmap _backBuffer;
         private Graphics _gfx;
         private Font _font;
+        private Font _menuTitleFont;
         private float _dpiScale = 1.0f;
         private float _lineHeight = 15f;
         private float _textRightX = 76f;
@@ -575,6 +576,8 @@ namespace NetSpeedLite
                 downPen.LineJoin = LineJoin.Round;
                 upPen.LineJoin = LineJoin.Round;
 
+                GraphicsState state = g.Save();
+                g.SetClip(sparkBounds);
                 fillPath.AddCurve(_downPts, 0, HISTORY_LEN - 1, 0.3f);
                 fillPath.AddLine(x + w, bottomY, x, bottomY);
                 fillPath.CloseFigure();
@@ -582,6 +585,7 @@ namespace NetSpeedLite
                 g.FillPath(areaBrush, fillPath);
                 g.DrawCurve(upPen, _upPts, 0, HISTORY_LEN - 1, 0.3f);
                 g.DrawCurve(downPen, _downPts, 0, HISTORY_LEN - 1, 0.3f);
+                g.Restore(state);
             }
         }
 
@@ -641,8 +645,10 @@ namespace NetSpeedLite
 
             Version ver = typeof(MainForm).Assembly.GetName().Version;
             string title = string.Format("NetSpeedLite v{0}.{1}.{2}", ver.Major, ver.Minor, ver.Build);
+            if (_menuTitleFont != null) _menuTitleFont.Dispose();
+            _menuTitleFont = new Font("Segoe UI", 9.0f, FontStyle.Bold);
             ToolStripMenuItem titleItem = new ToolStripMenuItem(title) { Enabled = false };
-            titleItem.Font = new Font("Segoe UI", 9.0f, FontStyle.Bold);
+            titleItem.Font = _menuTitleFont;
 
             _glassPillItem = new ToolStripMenuItem("Glass Pill", null, (s, e) => ToggleGlassPill());
             _glassPillItem.Checked = _glassPill;
@@ -870,6 +876,7 @@ namespace NetSpeedLite
                 if (_gfx != null) { _gfx.Dispose(); _gfx = null; }
                 if (_backBuffer != null) { _backBuffer.Dispose(); _backBuffer = null; }
                 if (_font != null) _font.Dispose();
+                if (_menuTitleFont != null) _menuTitleFont.Dispose();
                 if (_rightAlignFormat != null) _rightAlignFormat.Dispose();
                 if (_contextMenu != null) _contextMenu.Dispose();
             }
